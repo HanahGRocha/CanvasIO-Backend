@@ -1,6 +1,6 @@
 import { io } from "socket.io-client";
 
-const socket = io("http://localhost:3001");
+const socket = io("https://canvasio-backend.onrender.com");
 
 socket.emit("join_room", {
   roomId: "room1",
