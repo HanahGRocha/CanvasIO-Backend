@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Socket Test</title>
+  </head>
+  <body>
+    <h2>Socket.IO Test Client</h2>
+    <button id="send">Send fake stroke</button>
+    <pre id="log"></pre>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+      const logEl = document.getElementById("log");
+      const log = (msg) => (logEl.textContent += msg + "\n");
+
+      const socket = io("http://localhost:3001");
+
+      let lastSeenOrder = -1;
+      const roomId = "room1";
+      const userId = "user-" + Math.floor(Math.random() * 1000);
+
+      socket.on("connect", () => {
+        log("Connected: " + socket.id);
+        socket.emit("join_room", { roomId, userId, lastSeenOrder });
+      });
+
+      socket.on("state_patch", (data) => {
+        log("STATE_PATCH: received " + data.strokes.length + " missed events");
+        // update last seen
+        data.strokes.forEach((e) => {
+          if (typeof e.serverOrder === "number") lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+        });
+      });
+
+      socket.on("stroke_event", (e) => {
+        log("STROKE_EVENT order=" + e.serverOrder + " from=" + (e.userId || "?") + " phase=" + e.phase);
+        if (typeof e.serverOrder === "number") lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+      });
+
+      socket.on("user_joined", (u) => log("USER_JOINED: " + u.userId));
+      socket.on("user_left", (u) => log("USER_LEFT: " + u.userId));
+
+      document.getElementById("send").onclick = () => {
+        // send a tiny fake stroke event (later you’ll replace with real points)
+        const payload = {
+          roomId,
+          strokeId: userId + "-" + Date.now(),
+          userId,
+          color: "#000000",
+          width: 4,
+          phase: "points",
+          pointsChunk: [{ x: Math.random() * 500, y: Math.random() * 300, t: Date.now() }]
+        };
+        socket.emit("stroke_event", payload);
+        log("SENT fake stroke");
+      };
+    </script>
+  </body>
+</html>
