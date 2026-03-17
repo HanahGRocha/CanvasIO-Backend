@@ -1,7 +1,7 @@
 //socket.io setup to handle real-time drawing events and room management.
 
 const { Server } = require("socket.io");
-const handleJoinRoom = require("./handlers/joinRoomHandler");
+const handleJoinRoom = require("./handlers/joinHandler");
 const handleStrokeEvent = require("./handlers/strokeHandler");
 const handleDisconnect = require("./handlers/disconnectHandler");
 
