@@ -1,6 +1,6 @@
 const { getRoom } = require("../services/roomManager");
 const { appendEvent } = require("../services/eventLog");
-const { maybeBroadcast } = require("../services/chaosManager");
+const { maybeBroadcast } = require("../services/chaosService");
 
 function handleStrokeEvent(io, socket) {
     return (payload) => {
