@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <title>Socket Test</title>
+
+    <!-- Adding p5.js for drawing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+
   </head>
   <body>
     <h2>Socket.IO Test Client</h2>
@@ -15,7 +19,7 @@
       const log = (msg) => (logEl.textContent += msg + "\n");
 
       const socket = io("https://canvasio-backend.onrender.com");
-
+      
       let lastSeenOrder = -1;
       const roomId = "room1";
       const userId = "user-" + Math.floor(Math.random() * 1000);
@@ -35,6 +39,9 @@
 
       socket.on("stroke_event", (e) => {
         log("STROKE_EVENT order=" + e.serverOrder + " from=" + (e.userId || "?") + " phase=" + e.phase);
+
+        drawStroke(e);
+
         if (typeof e.serverOrder === "number") lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
       });
 
@@ -55,6 +62,82 @@
         socket.emit("stroke_event", payload);
         log("SENT fake stroke");
       };
+
+      // ===== P5 DRAWING =====
+
+      let currentStrokeId = null;
+
+      function setup() {
+        createCanvas(600, 400);
+        background(51);
+      }
+
+      function draw() {
+      }
+
+      function mousePressed() {
+        currentStrokeId = userId + "-" + Date.now();
+
+        socket.emit("stroke_event", {
+          roomId,
+          strokeId: currentStrokeId,
+          userId,
+          color: "#FFFFFF",
+          width: 3,
+          phase: "start",
+          pointsChunk: []
+        });
+      }
+
+      function mouseDragged() {
+        const pt = {
+          x: mouseX,
+          y: mouseY,
+          px: pmouseX,
+          py: pmouseY,
+          t: Date.now()
+        };
+
+        socket.emit("stroke_event", {
+          roomId,
+          strokeId: currentStrokeId,
+          userId,
+          color: "#FFFFFF",
+          width: 3,
+          phase: "points",
+          pointsChunk: [pt]
+        });
+
+        // local draw
+        stroke(255);
+        strokeWeight(3);
+        line(pmouseX, pmouseY, mouseX, mouseY);
+      }
+
+      function mouseReleased() {
+        socket.emit("stroke_event", {
+          roomId,
+          strokeId: currentStrokeId,
+          userId,
+          phase: "end",
+          pointsChunk: []
+        });
+      }
+
+      // ===== DRAW RECEIVED DATA =====
+      function drawStroke(event) {
+        if (event.pointsChunk) {
+          stroke(255);
+          strokeWeight(event.width || 3);
+
+          event.pointsChunk.forEach(p => {
+            if(p.px !== undefined && p.py !== undefined){
+              line(p.px, p.py, p.x, p.y)
+            }
+          });
+        }
+      }    
+
     </script>
   </body>
 </html>
