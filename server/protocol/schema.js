@@ -1,8 +1,26 @@
-//payload structure definitions
+// payload structure definitions
 
-//modules to export are JoinRoom, StrokeEvent
+class JoinRoom {
+    constructor(roomId, userId, lastSeenOrder) {
+        this.roomId = roomId;
+        this.userId = userId;
+        this.lastSeenOrder = lastSeenOrder;
+    }
+}
 
-//Join room should have roomId and userId, lastSeenOrder
+class StrokeEvent {
+    constructor(roomId, userId, strokeId, color, width, phase, pointsChunk) {
+        this.roomId = roomId;
+        this.userId = userId;
+        this.strokeId = strokeId;
+        this.color = color;
+        this.width = width;
+        this.phase = phase;
+        this.pointsChunk = pointsChunk;
+    }
+}
 
-//Stroke event should have roomId, userId, strokeId, 
-// color, width, phase(start, points, end), pointsChunk
+module.exports = {
+    JoinRoom,
+    StrokeEvent
+};

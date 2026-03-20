@@ -1,10 +1,6 @@
 // stroke event structure
 
-// class that models StokeEvent 
-class strokeEvent {
-    // constructor takes in payload and serverOrder and sets properties
-    // sets roomId, userId, strokeId, color, width, phase(start, points, end), 
-    // pointsChunk, serverOrder, serverTime
+class StrokeEvent {
     constructor(payload, serverOrder) {
         this.roomId = payload.roomId;
         this.userId = payload.userId;
@@ -18,5 +14,4 @@ class strokeEvent {
     }
 }
 
-// exports that class as a module
-module.exports = strokeEvent;
+module.exports = StrokeEvent;

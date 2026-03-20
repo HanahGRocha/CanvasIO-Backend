@@ -1,7 +1,6 @@
 // coordinate model
 
-// class with constructor that takes in x, y, t and sets them
-class point {
+class Point {
     constructor(x, y, t) {
         this.x = x;
         this.y = y;
@@ -9,5 +8,4 @@ class point {
     }
 }
 
-// exports that class as a module
-module.exports = point;
+module.exports = Point;
