@@ -1,7 +1,7 @@
 // room state model
 
 // class Room that has a constructor, 2 methods
-class Room {
+class room {
     // constructor takes in roomId 
     // initializes roomId, currentOrder, strokes, users
     constructor(roomId) {
@@ -29,4 +29,4 @@ class Room {
 }
 
 //exports that class as a module
-module.exports = Room;
+module.exports = room;
