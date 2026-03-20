@@ -1,5 +1,13 @@
-//coordinate model
+// coordinate model
 
-//should be a class with constructor that takes in x, y, t and sets them
+// class with constructor that takes in x, y, t and sets them
+class Point {
+    constructor(x, y, t) {
+        this.x = x;
+        this.y = y;
+        this.t = t;
+    }
+}
 
-//exports that class as a module
+// exports that class as a module
+module.exports = Point;
