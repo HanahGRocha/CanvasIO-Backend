@@ -1,0 +1,416 @@
+@import url("https://fonts.googleapis.com");
+
+@property --angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+:root {
+    --primary: 250 66% 61%;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/*  ========= BODY =========  */
+body {
+    display: flex;
+    flex-direction: column;
+
+    background: radial-gradient(circle at center, #1c1f26 0%, #0f1115 100%);
+    color: #e2e8f0;
+    /*display: white;*/
+    font-family: Arial, sans-serif;
+ 
+    /*width: 100vw;*/
+    height: 100vh;      
+    margin: 0;
+    overflow: hidden; 
+}
+
+/*  ========= HEADER =========  */
+.main-header {
+    width: 100%;
+    height: 100px;
+    position: relative;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    padding-left: 80px;
+
+    /* GLASS EFFECT */
+    background: rgba(30, 32, 38, 0.85); 
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    
+    z-index: 100;
+    overflow: visible; 
+}
+
+#header-text {
+    position: relative;
+    z-index: 30;
+}
+
+.main-header h1 {
+    margin: 0;
+    font-weight: 900;          
+    font-family: "Poppins", sans-serif ;
+    font-size: 70px;          
+    letter-spacing: 2px;
+    color: hsl(var(--primary));
+    
+    /* This creates a "faux-bold" that helps the goo filter */
+    text-shadow: 0 0 5px hsl(var(--primary)), 0 0 10px hsl(var(--primary)); 
+
+    position: relative;
+    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+    z-index: 20;
+}
+
+.main-header::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+
+    /* MONOCHROME GLOW: mix of grays and whites */
+    background: conic-gradient(
+        from var(--angle),
+        transparent 0%,
+        rgba(255, 255, 255, 0.05) 20%,
+        rgba(255, 255, 255, 0.1) 50%, 
+        rgba(255, 255, 255, 0.05) 80%,
+        transparent 100%
+    );
+    
+    filter: blur(40px);  
+    animation: rotate 6s linear infinite;
+    z-index: -1;  
+    pointer-events: none;
+}
+
+.letter-wrapper {
+    position: relative;
+    display: inline-block; /* keep letters aligned */
+    
+    margin: 0 2px;
+    overflow: visible;     /* don't cut off the drips */
+}
+
+.letter-wrapper h1 {
+    /*display: inline;       /* Prevents h1 from taking up the whole row 
+    margin: 0;*/
+    font-size: 70px;
+    font-weight: 900;      /* Letter thickness*/
+    letter-spacing: 0;
+    /*line-height: 1;*/
+}
+
+@keyframes rotate{
+    to{
+        --angle: 360deg;
+    }
+}
+
+/* =========== HEADRER DRIP EFFECT ========== */
+.goo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    filter: url(#goo);
+    height: 100%;
+    overflow: visible;  
+}
+
+.drop {
+    width: 18px;
+    height: 45px;
+    background: hsl(var(--primary));
+    border-radius: 50% 50% 60% 60%;
+    position: absolute;
+    top: 75%; /* Starts at  bottom of each letter */
+    opacity: 0;
+    left: 50%;
+    animation: drip 8s infinite ease-in;
+}
+.drop::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 30%;
+    width: 30%;
+    height: 30%;
+    background: rgba(255,255,255,0.4);
+    border-radius: 50%;
+    filter: blur(2px);
+}
+.drop::after {
+    content: "";
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    
+    width: 6px;
+    height: 25px;
+    
+    background: hsl(var(--primary));
+    border-radius: 50%;
+    
+    opacity: 0.7;
+}
+
+/* goo stretching Animation */
+@keyframes drip {
+    0% { opacity: 0;
+        transform: translate(-50%, 0) scale(0.8, 0.6); }
+
+    /* Paint builds and stretches */
+    10% { opacity: 1;
+        transform: translate(-50%, 5px) scale(1, 1.2); }
+
+    /* Long sticky stretch */
+    25% { transform: translate(-50%, 20px) scale(0.9, 1.8); }
+
+    /* Necking effect (paint stringing) */
+    40% { transform: translate(-50%, 35px) scale(0.7, 2.4); }
+
+    /* Drop detaches and falls */
+    55% { transform: translate(-50%, 60px) scale(0.9, 1.2); }
+
+    /* Falling */
+    80% { transform: translate(-50%, 200px) scale(0.6, 1.5); }
+
+    100% { opacity: 0;
+           transform: translate(-50%, 350px) scale(0.4, 2); }
+}
+
+/*  ======= HEADER LOGO ========  */
+.paintContainer {
+    height: 40px; 
+    width: 40px;
+    border: 1px solid rgba(255, 255, 255, 0.3); /* Subtle glass border */
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+
+    position: absolute;
+    top: 50%;         /* Center vertically relative to header */
+    left: 20px;       /* Margin from the left edge */
+    transform: translateY(-50%); /* Clean vertical centering */
+    
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 101;     /* Sits above the header glow */
+}
+
+/*  ========= TOOL BAR  =========  */
+#toolbar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    width: 140px;
+    padding: 15px;
+    gap: 15px;
+    margin-left: 30px;
+    margin-bottom: 20px;
+
+    /* GLASS EFFECT */
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(25px);
+    -webkit-backdrop-filter: blur(25px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    box-shadow: 0 20px 500px rgba(0, 0, 0, 0.6);
+    animation: fadeIn 1s ease-in-out;
+
+    flex-shrink: 0;
+    z-index: 10;
+}
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+#toolbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+
+    background: linear-gradient(
+        135deg,
+        rgba(255,255,255,0.1),
+        transparent 50%
+    );
+
+    pointer-events: none;
+}
+.tool-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    gap: 5px;
+    color: rgb(115, 39, 160);
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* for range slider*/
+#brushSize {
+    cursor: pointer;
+    width: 80%;
+}
+
+
+/*  ========= CANVAS  =========  */
+#canvas-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    height: 100%;
+}
+
+#canvas-container {
+    display: flex;
+    justify-content: center;
+    width: 90%;
+    height: 100%;
+    max-width: 1200px;
+    max-height: 700px;
+    margin-bottom: 15px;
+    filter: drop-shadow(0 0 20px rgba(0,0,0,0.5));
+}
+
+canvas {
+    border: 2px solid black;
+    border-radius: 8px;
+    background: white; 
+}
+
+/* ALLIGN toolbar and canvas side-by-side */
+.game-container {
+    flex:1;
+    display: flex;
+    flex-direction: row;
+    
+    /*height: 100vh;*/
+    /*width: 100vw;*/
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    overflow: hidden;
+}
+
+/*  =========  GLOWING BUTTONS =========  */
+button {
+   all: unset;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   
+   /*width: 120px; /* Fixed width for consistency in the sidebar */
+   width: 70px;
+   height: 70px;
+
+   /*padding: 12px 0;*/
+   padding:0;
+
+   /*border-radius: 100px;*/
+   border-radius: 50%;   
+   
+   background: black;
+   color: rgb(115, 39, 160);
+   font-size: 12px;
+   text-transform: uppercase;
+   position: relative;
+   cursor: pointer;
+   transform-style: preserve-3d;
+   /*text-align: center;*/
+}
+
+button::before,
+button::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    z-index: -1;
+    border-radius: inherit;
+    transform: translateZ(-1px);
+    background-image: conic-gradient(
+        from var(--angle),
+        transparent 70%,
+        hsl(var(--primary) / 1) 100%
+    );
+    animation: rotate 2s linear infinite;
+}
+
+button::before {
+    filter: blur(12px);
+    opacity: 0.6;
+}
+
+.inner {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+        60px circle at var(--mouseX) var(--mouseY),
+        hsl(var(--primary) / 0.4),
+        transparent 50%
+    );
+    border-radius: inherit;
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+button:hover .inner {
+    opacity: 1;
+}
+
+button > span {
+    font-family: "Roboto", sans-serif;
+    position: relative;
+    z-index: 10;
+}
+
+@keyframes rotate {
+    to { --angle: 360deg; }
+}
+
+/*  ========= LOGGING AREA =========  */
+#log {
+    /*width: 100%;*/
+    width: 90%;
+    max-width: 1200px;
+    height: 100px;
+    overflow-y: scroll;
+    background: rgba(0,0,0,0.5);
+    padding: 10px;
+    font-size: 11px;
+    border-radius: 5px;
+}
