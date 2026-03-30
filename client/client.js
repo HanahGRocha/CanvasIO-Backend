@@ -1,0 +1,221 @@
+const socket = io("https://canvasio-backend.onrender.com");
+
+// ===== STATE =====
+let lastSeenOrder = -1;
+const roomId = "room1";
+const userId = "user-" + Math.floor(Math.random() * 1000);
+let currentStrokeId = null;
+
+// ===== LOGGING =====
+const logEl = document.getElementById("log");
+const log = (msg) => (logEl.textContent += msg + "\n");
+
+// ===== SOCKET EVENTS =====
+socket.on("connect", () => {
+  log("Connected: " + socket.id);
+  socket.emit("join_room", { roomId, userId, lastSeenOrder });
+});
+
+socket.on("state_patch", (data) => {
+  log("STATE_PATCH: " + data.strokes.length);
+
+  data.strokes.forEach((e) => {
+    if (typeof e.serverOrder === "number") {
+      lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+    }
+  });
+});
+
+socket.on("stroke_event", (e) => {
+  drawStroke(e);
+
+  if (typeof e.serverOrder === "number") {
+    lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+  }
+});
+
+socket.on("user_joined", (u) => log("USER_JOINED: " + u.userId));
+socket.on("user_left", (u) => log("USER_LEFT: " + u.userId));
+
+// ============= P5 SETUP ==========
+// Resize based on window size
+function setup() {
+  const canvasContainer = document.getElementById("canvas-container");
+
+  const width = canvasContainer.clientWidth;
+  let height = canvasContainer.clientHeight;
+
+  if (height === 0) {
+    height = 500;
+  }
+
+  const canvas = createCanvas(width, height);
+  canvas.parent("canvas-container");
+
+  background(255);
+
+// Forces correct size after render
+  setTimeout(() => {
+    resizeToContainer();
+  }, 0);
+
+}
+
+function resizeToContainer() {
+  const container = document.getElementById("canvas-container");
+
+  const width = container.clientWidth;
+  const height = container.clientHeight;
+
+  resizeCanvas(width, height);
+}
+
+function windowResized() {
+  resizeToContainer();
+}
+
+// ========  DRIP EFFECT TO HEADER TEXT =======
+window.onload = function() {
+    const header = document.getElementById('header-text');
+    const container = document.getElementById('drip-container');
+    
+    if (header && container) {
+        const text = header.innerText;
+        container.innerHTML = ''; // Clear original text
+
+        text.split('').forEach((char) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'letter-wrapper';
+            
+            const span = document.createElement('h1');
+            span.innerText = char === ' ' ? '\u00A0' : char;
+            wrapper.appendChild(span);
+            
+            // Add drip (skip spaces, ~70% chance)
+            if (char !== ' ' && Math.random() > 0.3) {
+                const drop = document.createElement('div');
+                drop.className = 'drop';
+
+                // Horizontal position (avoid edges)
+                drop.style.left = `${10 + Math.random() * 80}%`;
+                
+                // Staggered timing (more frequent = paint feel)
+                drop.style.animationDelay = `${Math.random() * 4}s`;
+                
+                // Different speeds (VERY important for realism)
+                drop.style.animationDuration = `${6 + Math.random() * 3}s`;
+                
+                // Random size variation
+                const scale = 0.6 + Math.random();
+                drop.style.setProperty('--drop-scale', scale);
+
+                // Slight width variation (thicker/thinner paint)
+                drop.style.width = `${12 + Math.random() * 10}px`;
+
+                wrapper.appendChild(drop);
+            }
+
+            container.appendChild(wrapper);
+        });
+    }
+};
+
+// ===== DRAWING EVENTS =====
+function mousePressed() {
+  currentStrokeId = userId + "-" + Date.now();
+
+  socket.emit("stroke_event", {
+    roomId,
+    strokeId: currentStrokeId,
+    userId,
+    color: "rgb(255, 255, 255)",
+    width: 3,
+    phase: "start",
+    pointsChunk: []
+  });
+}
+
+function mouseDragged() {
+  const pt = {
+    x: mouseX,
+    y: mouseY,
+    px: pmouseX,
+    py: pmouseY,
+    t: Date.now()
+  };
+
+  const selectedColor = colorPicker.value;
+  const selectedWidth = parseInt(brushSize.value);
+
+  socket.emit("stroke_event", {
+    roomId,
+    strokeId: currentStrokeId,
+    userId,
+    //color: "#ffffff",
+    color: selectedColor,
+    //width: 3,
+    width: selectedWidth,
+    phase: "points",
+    pointsChunk: [pt]
+  });
+
+  // local draw
+  stroke(selectedColor);
+  strokeWeight(selectedWidth);
+  line(pmouseX, pmouseY, mouseX, mouseY);
+}
+
+function mouseReleased() {
+  socket.emit("stroke_event", {
+    roomId,
+    strokeId: currentStrokeId,
+    userId,
+    phase: "end",
+    pointsChunk: []
+  });
+}
+
+// ===== DRAW RECEIVED DATA (STROKES) =====
+function drawStroke(event) {
+  if (!event.pointsChunk) return;
+
+  //stroke(255);
+  stroke(event.color || "#ffffff")
+  strokeWeight(event.width || 3);
+
+  event.pointsChunk.forEach(p => {
+    if (p.px !== undefined && p.py !== undefined) {
+      line(p.px, p.py, p.x, p.y);
+    }
+  });
+}
+
+// --- BUTTON INTERACTIVITY ---
+document.querySelectorAll('button').forEach(button => {
+  // Glow following mouse
+  button.addEventListener('mousemove', (e) => {
+    const rect = button.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    button.style.setProperty('--mouseX', `${x}px`);
+    button.style.setProperty('--mouseY', `${y}px`);
+  });
+});
+
+// --- TOOLBAR LOGIC ---
+const clearBtn = document.getElementById("clearBtn");
+const undoBtn = document.getElementById("undoBtn");
+const colorPicker = document.querySelector(".color-picker");
+const brushSize = document.getElementById("brushSize");
+
+clearBtn.addEventListener("click", () => {
+  background(255); // Clears local p5 canvas
+  log("Canvas Cleared locally");
+  // Optional: socket.emit("clear_canvas", { roomId });
+});
+
+undoBtn.addEventListener("click", () => {
+  log("Undo clicked");
+  // Add your undo logic here
+});
