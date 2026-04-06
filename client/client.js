@@ -1,9 +1,16 @@
 const socket = io("https://canvasio-backend.onrender.com");
 
 // ===== STATE =====
-let lastSeenOrder = -1;
+let lastSeenOrder = Number(localStorage.getItem("canvasio_lastSeenOrder"));
+if (Number.isNaN(lastSeenOrder)) {
+  lastSeenOrder = -1;
+}
 const roomId = "room1";
-const userId = "user-" + Math.floor(Math.random() * 1000);
+const userId = localStorage.getItem("canvasio_userId");
+if (!userId) { 
+  userId = "user-" + Math.floor(Math.random() * 1000000);
+  localStorage.setItem("canvasio_userId", userId);
+}
 let currentStrokeId = null;
 
 // ===== LOGGING =====
@@ -16,12 +23,22 @@ socket.on("connect", () => {
   socket.emit("join_room", { roomId, userId, lastSeenOrder });
 });
 
+socket.on("disconnect", (reason) => {
+  log("Disconnected: " + reason);
+});
+
+socket.io.on("reconnect_attempt", () => {
+  log("Trying to reconnect...");
+});
+
 socket.on("state_patch", (data) => {
   log("STATE_PATCH: " + data.strokes.length);
 
   data.strokes.forEach((e) => {
+    drawStroke(e);
     if (typeof e.serverOrder === "number") {
       lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+      localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
     }
   });
 });
@@ -31,6 +48,7 @@ socket.on("stroke_event", (e) => {
 
   if (typeof e.serverOrder === "number") {
     lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+    localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
   }
 });
 
