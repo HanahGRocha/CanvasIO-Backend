@@ -6,7 +6,7 @@ const chaos = {
     delayMs: 0          // 300 = add 300ms delay
 };
 
-function setChaos() {
+function setChaos({enabled, dropRate, delayMs} = {}) {
     if (typeof enabled === "boolean") chaos.enabled = enabled;
     if (typeof dropRate === "number") chaos.dropRate = Math.max(0, Math.min(1, dropRate));
     if (typeof delayMs === "number") chaos.delayMs = Math.max(0, delayMs);
