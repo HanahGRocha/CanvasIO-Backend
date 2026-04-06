@@ -1,13 +1,10 @@
 //create/get rooms
+const Room = require("../models/room");
 
 const rooms = new Map();
 
-function getRoom(roomId) {
-    return{
-        roomId,
-        currentOrder: 0,
-        strokes: []
-    };
+function createRoom(roomId) {
+  return new Room(roomId);
 }
 
 function getRoom(roomId) {
