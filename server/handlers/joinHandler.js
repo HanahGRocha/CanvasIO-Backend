@@ -10,7 +10,7 @@ function handleJoinRoom(socket){
         socket.join(roomId);
 
         const room = getRoom(roomId);
-        const missed = getMissedEvents(roomId, lastSeenOrder);
+        const missed = getMissedEvents(room, lastSeenOrder);
 
         socket.emit("state_patch", {
             roomId,

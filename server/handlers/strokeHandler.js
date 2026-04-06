@@ -18,7 +18,7 @@ function handleStrokeEvent(io, socket) {
         const event = appendEvent(room, normalizePayload);
 
         maybeBroadcast(() => {
-            io.to(roomId).emit("stroke_event", payload);
+            io.to(roomId).emit("stroke_event", event);
         });
     };
 }
