@@ -11,12 +11,15 @@ const { resetRoom } = require("./services/roomManager");
 const app = express();
 app.use(cors({ origin: "*" }));
 app.use(express.json());
+const path = require("path");
 
 const server = http.createServer(app);
 const io = setupSocketServer(server);
 
-app.get("/", (_, res) => {
-  res.send("Drawing server up");
+app.use(express.static(path.join(__dirname, "../client")));
+
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "../client", "index.html"));
 });
 
 app.get("/health", (_, res) => {
