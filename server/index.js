@@ -7,6 +7,7 @@ const cors = require("cors");
 const setupSocketServer = require("./socketServer");
 const { setChaos, getChaos } = require("./services/chaosService");
 const { resetRoom } = require("./services/roomManager");
+const { createUser } = require("./services/userService");
 
 const app = express();
 app.use(cors({ origin: "*" }));
@@ -24,6 +25,17 @@ app.get("/", (req, res) => {
 
 app.get("/health", (_, res) => {
   res.json({ ok: true });
+});
+
+app.post("/register", (req, res) => {
+  const { username } = req.body;
+
+  if (!username) {
+    return res.status(400).json({ error: "Invalid username" });
+  }
+
+  const user = createUser(username);
+  res.json(user);
 });
 
 app.get("/chaos", (_, res) => {

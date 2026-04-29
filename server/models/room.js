@@ -17,6 +17,21 @@ class Room {
     getMissedEvents(lastSeen) {
         return this.strokes.filter(stroke => stroke.serverOrder > lastSeen);
     }
+    
+    addUser(user) {
+        const exists = this.users.find(u => u.userId === user.userId);
+        if (!exists) {
+            this.users.push(user);
+        }
+    }
+    
+    removeUser(userId) {
+        this.users = this.users.filter(u => u.userId !== userId);
+    }
+    
+    getUsers() {
+        return this.users;
+    }
 }
 
 module.exports = Room;
