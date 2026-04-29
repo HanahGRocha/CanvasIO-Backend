@@ -3,7 +3,11 @@ const socket = io("https://canvasio-backend.onrender.com");
 // ===== STATE =====
 let lastSeenOrder = -1;
 const roomId = "room1";
-const userId = "user-" + Math.floor(Math.random() * 1000);
+//const userId = "user-" + Math.floor(Math.random() * 1000);
+const userId = localStorage.getItem("userId");
+const username = localStorage.getItem("username");
+/*const userId = "dev-user-1";
+const username = "DevUser";*/
 let currentStrokeId = null;
 
 // ===== LOGGING =====
@@ -13,7 +17,7 @@ const log = (msg) => (logEl.textContent += msg + "\n");
 // ===== SOCKET EVENTS =====
 socket.on("connect", () => {
   log("Connected: " + socket.id);
-  socket.emit("join_room", { roomId, userId, lastSeenOrder });
+  socket.emit("join_room", { roomId, userId, username, lastSeenOrder });
 });
 
 socket.on("state_patch", (data) => {
@@ -34,8 +38,22 @@ socket.on("stroke_event", (e) => {
   }
 });
 
-socket.on("user_joined", (u) => log("USER_JOINED: " + u.userId));
-socket.on("user_left", (u) => log("USER_LEFT: " + u.userId));
+
+const userListEl = document.getElementById("user-list");
+
+socket.on("user_list", (users) => {
+  userListEl.innerHTML = "";
+
+  users.forEach((user) => {
+    const li = document.createElement("li");
+    li.textContent = user.username;
+    
+    if (user.userId === userId) {
+      li.style.fontWeight = "bold"; // highlight yourself
+    }
+      userListEl.appendChild(li);
+  });
+});
 
 // ============= P5 SETUP ==========
 // Resize based on window size
@@ -143,9 +161,15 @@ function mouseDragged() {
     py: pmouseY,
     t: Date.now()
   };
-
-  const selectedColor = colorPicker.value;
+  
+  let selectedColor = colorPicker.value;
   const selectedWidth = parseInt(brushSize.value);
+
+  if (currentTool === "eraser") {
+    selectedColor = "#ffffff"; // erase
+  } else {
+    selectedColor = colorPicker.value;
+  }
 
   socket.emit("stroke_event", {
     roomId,
@@ -204,18 +228,39 @@ document.querySelectorAll('button').forEach(button => {
 });
 
 // --- TOOLBAR LOGIC ---
-const clearBtn = document.getElementById("clearBtn");
+const pencilBtn = document.getElementById("pencil");
+const bucketBtn = document.getElementById("bucket");
+const eraserBtn = document.getElementById("eraser");
 const undoBtn = document.getElementById("undoBtn");
+const clearBtn = document.getElementById("clearBtn");
 const colorPicker = document.querySelector(".color-picker");
 const brushSize = document.getElementById("brushSize");
 
-clearBtn.addEventListener("click", () => {
-  background(255); // Clears local p5 canvas
-  log("Canvas Cleared locally");
-  // Optional: socket.emit("clear_canvas", { roomId });
+// Track current tool
+let currentTool = "pencil";
+
+pencilBtn.addEventListener("click", () => {
+  currentTool = "pencil";
+  log("Pencil selected");
+});
+
+bucketBtn.addEventListener("click", () => {
+  currentTool = "bucket";
+  log("Bucket selected");
+});
+
+eraserBtn.addEventListener("click", () => {
+  currentTool = "eraser";
+  log("Eraser selected");
+
 });
 
 undoBtn.addEventListener("click", () => {
   log("Undo clicked");
-  // Add your undo logic here
+  
+});
+
+clearBtn.addEventListener("click", () => {
+    log("Canvas cleared");
+    background(255);
 });

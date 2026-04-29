@@ -1,10 +1,19 @@
+const { getRoom } = require("../services/roomManager");
+
 function handleDisconnect(socket) {
     return () => {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
-        if (roomId) {
+        /*if (roomId) {
             socket.to(roomId).emit("user_left", { userId });
-        }
+        }*/
+        if (!roomId) return;
+        const room = getRoom(roomId);
+        
+        room.removeUser(userId);
+        //UPDATED LIST
+        socket.to(roomId).emit("user_list", room.getUsers());
+
     };
 }
 
