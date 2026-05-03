@@ -4,6 +4,8 @@ const { Server } = require("socket.io");
 const handleJoinRoom = require("./handlers/joinHandler");
 const handleStrokeEvent = require("./handlers/strokeHandler");
 const handleDisconnect = require("./handlers/disconnectHandler");
+const handlePlayerReady = require("./handlers/readyHandler");
+const handleSubmitPrompt = require("./handlers/promptHandler");
 
 function setupSocketServer(server) {
     const io = new Server(server, {
@@ -13,7 +15,9 @@ function setupSocketServer(server) {
     io.on("connection", (socket) => {
         socket.on("join_room", handleJoinRoom(socket));
         socket.on("stroke_event", handleStrokeEvent(io, socket));
-        socket.on("disconnect", handleDisconnect(socket));
+        socket.on("player_ready", handlePlayerReady(io, socket));
+        socket.on("submit_prompt", handleSubmitPrompt(io, socket));
+        socket.on("disconnect", handleDisconnect(io, socket));
     });
     return io;
 }
