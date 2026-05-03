@@ -1,4 +1,4 @@
-const socket = window.socket;
+const socket = io("https://canvasio-backend.onrender.com");
 
 // ===== STATE =====
 let lastSeenOrder = Number(localStorage.getItem("canvasio_lastSeenOrder"));
