@@ -1,5 +1,16 @@
 const socket = io("https://canvasio-backend.onrender.com");
 
+//==== ROUNDS ======
+let gameState = {
+  status: "lobby",
+  roundNumber: 0,
+  currentPrompt: null,
+  currentPromptAuthor: null,
+  sectionAssignments: {},
+  mySection: null,
+  roundEndsAt: null
+};
+
 // ===== STATE =====
 let lastSeenOrder = Number(localStorage.getItem("canvasio_lastSeenOrder"));
 if (Number.isNaN(lastSeenOrder)) {
@@ -17,6 +28,44 @@ let currentStrokeId = null;
 const logEl = document.getElementById("log");
 const log = (msg) => (logEl.textContent += msg + "\n");
 
+//===== PROMPTS ======
+const promptBox = document.getElementById("prompt-box");
+const promptInput = document.getElementById("prompt-input");
+const submitPromptBtn = document.getElementById("submit-prompt-btn");
+
+function showPromptInput() {
+  promptBox.style.display = "block";
+}
+
+function hidePromptInput() {
+  promptBox.style.display = "none";
+}
+
+submitPromptBtn.addEventListener("click", () => {
+  const promptText = promptInput.value.trim();
+
+  if (!promptText) return;
+
+  socket.emit("submit_prompt", { promptText });
+
+  hidePromptInput();
+});
+
+const readyBtn = document.getElementById("readyBtn");
+
+readyBtn.addEventListener("click", () => {
+  socket.emit("player_ready");
+  log("You are ready");
+});
+
+socket.on("room_ready", (data) => {
+  log("Ready users: " + Object.keys(data.readyUsers).length);
+
+  if (data.allReady) {
+    log("All players ready");
+  }
+});
+
 // ===== SOCKET EVENTS =====
 socket.on("connect", () => {
   log("Connected: " + socket.id);
@@ -25,6 +74,14 @@ socket.on("connect", () => {
 
 socket.on("state_patch", (data) => {
   log("STATE_PATCH: " + data.strokes.length);
+
+   if (data.game) {
+    gameState = {
+      ...gameState,
+      ...data.game,
+      mySection: data.game.sectionAssignments?.[userId] || null
+    };
+  }
 
   if (data.fullSync) {
     background(255);
@@ -43,6 +100,9 @@ socket.on("state_patch", (data) => {
   }
 
   localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
+  if (gameState.mySection) {
+    drawSectionOverlay();
+  }
 });
 
 socket.on("stroke_event", (e) => {
@@ -59,6 +119,59 @@ socket.on("stroke_event", (e) => {
     lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
     localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
   }
+});
+
+socket.on("game_started", (data) => {
+  gameState.status = data.status;
+  gameState.roundNumber = data.roundNumber;
+  log(`Game started - Round ${data.roundNumber}`);
+});
+
+socket.on("round_started", (data) => {
+  gameState.status = data.status;
+  gameState.roundNumber = data.roundNumber;
+  gameState.currentPromptAuthor = data.currentPromptAuthor;
+
+  log(`Round ${data.roundNumber} started`);
+});
+
+socket.on("prompt_request", (data) => {
+  gameState.currentPromptAuthor = data.promptAuthor;
+  gameState.roundNumber = data.roundNumber;
+
+  if (data.promptAuthor === userId) {
+    log("You need to submit the prompt!");
+    showPromptInput();
+  } else {
+    log("Waiting for another player to submit prompt...");
+  }
+});
+
+socket.on("prompt_submitted", (data) => {
+  gameState.currentPrompt = data.promptText;
+  gameState.roundNumber = data.roundNumber;
+
+  log("Prompt: " + data.promptText);
+});
+
+socket.on("sections_assigned", (data) => {
+  gameState.sectionAssignments = data.sections;
+  gameState.roundNumber = data.roundNumber;
+  gameState.mySection = data.sections[userId];
+
+  log("Your section: " + JSON.stringify(gameState.mySection));
+
+  drawSectionOverlay();
+});
+
+socket.on("round_timer_started", (data) => {
+  gameState.roundEndsAt = data.roundEndsAt;
+  log("Timer started");
+});
+
+socket.on("round_ended", (data) => {
+  gameState.status = "round_end";
+  log(`Round ${data.roundNumber} ended`);
 });
 
 
@@ -160,6 +273,42 @@ window.onload = function() {
         });
     }
 };
+// helper to prevent users from drawing outside their section. (backend does this, extra security)
+function pointInMySection(x, y) {
+  const section = gameState.mySection;
+
+  if (!section) return true; // allow free draw before section mode
+
+  return (
+    x >= section.xMin &&
+    x <= section.xMax &&
+    y >= section.yMin &&
+    y <= section.yMax
+  );
+}
+//helper to show section assigned to users.
+function drawSectionOverlay() {
+  const section = gameState.mySection;
+  if (!section) return;
+
+  push();
+
+  noFill();
+  stroke(0);
+  strokeWeight(2);
+  drawingContext.setLineDash([8, 8]);
+
+  rect(
+    section.xMin,
+    section.yMin,
+    section.xMax - section.xMin,
+    section.yMax - section.yMin
+  );
+
+  drawingContext.setLineDash([]);
+
+  pop();
+}
 
 // ===== DRAWING EVENTS =====
 function mousePressed() {
@@ -177,6 +326,11 @@ function mousePressed() {
 }
 
 function mouseDragged() {
+  // Check to make sure no two users draw at same time at the same spot.
+  if (!pointInMySection(mouseX, mouseY)) {
+    return;
+  }
+
   const pt = {
     x: mouseX,
     y: mouseY,
