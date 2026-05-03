@@ -22,17 +22,28 @@ function resetRoom(roomId) {
 
 function getAllRooms() { return rooms; }
 
-function addUserToRoom(roomId, userId, socketId) {
+function addUserToRoom(roomId, userId, socketId, username = "Anonymous") {
     const room = getRoom(roomId);
-    room.users[userId] = { userId, socketId };
-    room.game.readyUsers[userId] = false;
+
+    const existing = room.users.find(u => u.userId === userId);
+
+    if (existing) {
+        existing.socketId = socketId;
+        existing.username = username;
+    } else {
+        room.users.push({ userId, username, socketId });
+    }
+
+    room.game.readyUsers[userId] = room.game.readyUsers[userId] ?? false;
+
     return room;
 }
 
 function removeUserFromRoom(roomId, userId, io = null) {
     const room = getRoom(roomId);
 
-    delete room.users[userId];
+    room.users = room.users.filter(u => u.userId !== userId);
+
     delete room.game.readyUsers[userId];
 
     const wasPromptAuthor = room.game.currentPromptAuthor === userId;
@@ -43,18 +54,18 @@ function removeUserFromRoom(roomId, userId, io = null) {
 
     delete room.game.sectionAssignments[userId];
 
-    const remainingUsers = Object.keys(room.users);
+    const remainingUsers = room.users.map(u => u.userId);
 
     if (remainingUsers.length === 0) {
         if (room.game.timerHandle) {
             clearTimeout(room.game.timerHandle);
             room.game.timerHandle = null;
         }
+
         room.game.status = "lobby";
         return room;
     }
 
-    // Handle prompt phase interruption
     if (room.game.status === "waiting_prompt" && wasPromptAuthor && io) {
         const randomIndex = Math.floor(Math.random() * remainingUsers.length);
         const newAuthor = remainingUsers[randomIndex];
@@ -87,14 +98,14 @@ function markUserNotReady(roomId, userId) {
 
 function areAllUsersReady(roomId) {
     const room = getRoom(roomId);
-    const userIds = Object.keys(room.users);
+    const userIds = room.users.map(u => u.userId);
     if (userIds.length === 0) return false;
     return userIds.every(userId => room.game.readyUsers[userId] === true);
 }
 
 function startNextRound(roomId) {
     const room = getRoom(roomId);
-    const userIds = Object.keys(room.users);
+    const userIds = room.users.map(u => u.userId);
 
     if (userIds.length === 0) return null;
 
@@ -126,7 +137,7 @@ function submitRoundPrompt(roomId, userId, promptText) {
 
 function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
     const room = getRoom(roomId);
-    const userIds = Object.keys(room.users);
+    const userIds = room.users.map(u => u.userId);
 
     if (userIds.length === 0) return null;
 

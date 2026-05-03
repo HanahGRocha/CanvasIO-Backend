@@ -1,4 +1,4 @@
-const socket = io("https://canvasio-backend.onrender.com");
+const socket = window.socket;
 
 // ===== STATE =====
 let lastSeenOrder = Number(localStorage.getItem("canvasio_lastSeenOrder"));
@@ -26,16 +26,33 @@ socket.on("connect", () => {
 socket.on("state_patch", (data) => {
   log("STATE_PATCH: " + data.strokes.length);
 
+  if (data.fullSync) {
+    background(255);
+  }
+
   data.strokes.forEach((e) => {
     drawStroke(e);
+
     if (typeof e.serverOrder === "number") {
       lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
-      localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
     }
   });
+
+  if (typeof data.currentOrder === "number") {
+    lastSeenOrder = Math.max(lastSeenOrder, data.currentOrder);
+  }
+
+  localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
 });
 
 socket.on("stroke_event", (e) => {
+  if (
+    typeof e.serverOrder === "number" &&
+    e.serverOrder <= lastSeenOrder
+  ) {
+    return;
+  }
+
   drawStroke(e);
 
   if (typeof e.serverOrder === "number") {

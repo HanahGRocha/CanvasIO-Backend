@@ -5,7 +5,7 @@ class Room {
         this.roomId = roomId;
         this.currentOrder = 0;
         this.strokes = [];
-        this.users = {};
+        this.users = [];
         this.game = {
             status: "lobby",
             roundNumber: 0,
