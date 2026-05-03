@@ -25,16 +25,18 @@ function getAllRooms() { return rooms; }
 function addUserToRoom(roomId, userId, socketId, username = "Anonymous") {
     const room = getRoom(roomId);
 
-    const existing = room.users.find(u => u.userId === userId);
+    const existingUser = room.users.find(u => u.userId === userId);
 
-    if (existing) {
-        existing.socketId = socketId;
-        existing.username = username;
+    if (existingUser) {
+        existingUser.socketId = socketId;
+        existingUser.username = username;
     } else {
         room.users.push({ userId, username, socketId });
     }
 
-    room.game.readyUsers[userId] = room.game.readyUsers[userId] ?? false;
+    if (room.game.readyUsers[userId] === undefined) {
+        room.game.readyUsers[userId] = false;
+    }
 
     return room;
 }
@@ -84,14 +86,20 @@ function removeUserFromRoom(roomId, userId, io = null) {
 
 function markUserReady(roomId, userId) {
     const room = getRoom(roomId);
-    if (!room.users[userId]) return null;
+    const exists = room.users.some(u => u.userId === userId);
+
+    if (!exists) return null;
+
     room.game.readyUsers[userId] = true;
     return room;
 }
 
 function markUserNotReady(roomId, userId) {
     const room = getRoom(roomId);
-    if (!room.users[userId]) return null;
+    const exists = room.users.some(u => u.userId === userId);
+
+    if (!exists) return null;
+
     room.game.readyUsers[userId] = false;
     return room;
 }
@@ -99,7 +107,9 @@ function markUserNotReady(roomId, userId) {
 function areAllUsersReady(roomId) {
     const room = getRoom(roomId);
     const userIds = room.users.map(u => u.userId);
+
     if (userIds.length === 0) return false;
+
     return userIds.every(userId => room.game.readyUsers[userId] === true);
 }
 
@@ -142,7 +152,6 @@ function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
     if (userIds.length === 0) return null;
 
     const sectionWidth = canvasWidth / userIds.length;
-
     const assignments = {};
 
     userIds.forEach((userId, index) => {

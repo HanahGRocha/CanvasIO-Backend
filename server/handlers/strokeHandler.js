@@ -10,7 +10,7 @@ function handleStrokeEvent(io, socket) {
         const room = getRoom(roomId);
         if (!room) return;
 
-        if (room.game.status !== "drawing") return;
+        //if (room.game.status !== "drawing") return;
         
         const normalizedPayload = {
             ...payload,
@@ -21,9 +21,9 @@ function handleStrokeEvent(io, socket) {
         const points = normalizedPayload.pointsChunk || [];
         const phase = normalizedPayload.phase;
 
-        if (phase === "points" && !areAllPointsInUserSection(roomId, normalizedPayload.userId, points)) {
-            return;
-        }
+        //if (phase === "points" && !areAllPointsInUserSection(roomId, normalizedPayload.userId, points)) {
+        //    return;
+        //}
         
         const event = appendEvent(room, normalizedPayload);
 
