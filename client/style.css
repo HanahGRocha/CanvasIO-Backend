@@ -318,7 +318,7 @@ canvas {
     
     /*height: 100vh;*/
     /*width: 100vw;*/
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
     gap: 10px;
 
@@ -415,9 +415,10 @@ button > span {
 }
 
 #user-panel {
-    position: absolute;
-    top: 100px;
-    right: 20px;
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-top: 20px;
 
     width: 180px;
     padding: 12px;
@@ -429,6 +430,7 @@ button > span {
     border-radius: 12px;
     color: white;
     font-family: Arial, sans-serif;
+    z-index: 5;
 }
 
 #user-panel h3 {
