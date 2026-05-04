@@ -151,15 +151,25 @@ function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
 
     if (userIds.length === 0) return null;
 
-    const sectionWidth = canvasWidth / userIds.length;
+    const shuffledUserIds = shuffleArray(userIds);
+
+    const cols = Math.ceil(Math.sqrt(userIds.length));
+    const rows = Math.ceil(userIds.length / cols);
+
+    const cellWidth = canvasWidth / cols;
+    const cellHeight = canvasHeight / rows;
+
     const assignments = {};
 
-    userIds.forEach((userId, index) => {
+    shuffledUserIds.forEach((userId, index) => {
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+
         assignments[userId] = {
-            xMin: index * sectionWidth,
-            xMax: (index + 1) * sectionWidth,
-            yMin: 0,
-            yMax: canvasHeight
+            xMin: col * cellWidth,
+            xMax: (col + 1) * cellWidth,
+            yMin: row * cellHeight,
+            yMax: (row + 1) * cellHeight
         };
     });
 

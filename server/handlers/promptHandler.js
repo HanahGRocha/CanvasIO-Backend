@@ -5,7 +5,7 @@ const {
 } = require('../services/roomManager');
 
 function handleSubmitPrompt(io, socket) {
-    return ({ promptText }) => {
+    return ({ promptText, canvasWidth, canvasHeight }) => {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
 
@@ -14,7 +14,7 @@ function handleSubmitPrompt(io, socket) {
         const room = submitRoundPrompt(roomId, userId, promptText);
         if (!room) return;
 
-        const sections = assignSections(roomId);
+        const sections = assignSections(roomId, canvasWidth, canvasHeight);
         if (!sections) return;
 
         const timedRoom = beginRoundTimer(roomId, io);

@@ -46,7 +46,11 @@ submitPromptBtn.addEventListener("click", () => {
 
   if (!promptText) return;
 
-  socket.emit("submit_prompt", { promptText });
+  socket.emit("submit_prompt", {
+      promptText,
+      canvasWidth: width,
+      canvasHeight: height
+  });
 
   hidePromptInput();
 });
@@ -64,6 +68,13 @@ socket.on("room_ready", (data) => {
   if (data.allReady) {
     log("All players ready");
   }
+});
+
+socket.on("room_reset", () => {
+  log("Canvas reset");
+  background(255); // clears canvas
+  lastSeenOrder = -1;
+  localStorage.setItem("canvasio_lastSeenOrder", "-1");
 });
 
 // ===== SOCKET EVENTS =====
@@ -132,7 +143,7 @@ socket.on("round_started", (data) => {
   gameState.roundNumber = data.roundNumber;
   gameState.currentPromptAuthor = data.currentPromptAuthor;
 
-  log(`Round ${data.roundNumber} started`);
+  log(`Round ${data.roundNumber} started`);  
 });
 
 socket.on("prompt_request", (data) => {
