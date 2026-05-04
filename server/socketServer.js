@@ -11,7 +11,7 @@ function setupSocketServer(server) {
     });
 
     io.on("connection", (socket) => {
-        socket.on("join_room", handleJoinRoom(socket));
+        socket.on("join_room", handleJoinRoom(io, socket));
         socket.on("stroke_event", handleStrokeEvent(io, socket));
         socket.on("disconnect", handleDisconnect(socket));
     });

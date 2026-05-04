@@ -1,7 +1,7 @@
 const { getRoom } = require("../services/roomManager");
 const { getMissedEvents } = require("../services/eventLog");
 
-function handleJoinRoom(socket){
+function handleJoinRoom(io,socket){
     return ({ roomId, userId, username, lastSeenOrder }) => {
         if (!roomId) return;
 
