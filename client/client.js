@@ -196,8 +196,6 @@ socket.on("user_list", (users) => {
 });
 
 socket.on("canvas_resync", (data) => {
-  log("Canvas resynced");
-
   background(255);
 
   data.strokes.forEach((event) => {
@@ -211,6 +209,7 @@ socket.on("canvas_resync", (data) => {
 // ============= P5 SETUP ==========
 // Resize based on window size
 function setup() {
+  pixelDensity(1);
   const canvasContainer = document.getElementById("canvas-container");
 
   const width = canvasContainer.clientWidth;
@@ -334,11 +333,96 @@ function bucketFillMySection() {
     color: selectedColor
   });
 }
+//helpers for selective bucket fill
+function floodFill(startX, startY, fillColor, section = null) {
+  startX = Math.floor(startX);
+  startY = Math.floor(startY);
+
+  loadPixels();
+
+  const target = getPixelColor(startX, startY);
+  const replacement = colorToRGBA(fillColor);
+
+  if (colorsMatch(target, replacement)) return;
+
+  const stack = [[startX, startY]];
+
+  while (stack.length > 0) {
+    const [x, y] = stack.pop();
+
+    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+
+    if (section) {
+      if (
+        x < section.xMin ||
+        x > section.xMax ||
+        y < section.yMin ||
+        y > section.yMax
+      ) {
+        continue;
+      }
+    }
+
+    const current = getPixelColor(x, y);
+
+    if (!colorsMatch(current, target)) continue;
+
+    setPixelColor(x, y, replacement);
+
+    stack.push([x + 1, y]);
+    stack.push([x - 1, y]);
+    stack.push([x, y + 1]);
+    stack.push([x, y - 1]);
+  }
+
+  updatePixels();
+}
+
+function getPixelColor(x, y) {
+  const index = 4 * (y * width + x);
+
+  return [
+    pixels[index],
+    pixels[index + 1],
+    pixels[index + 2],
+    pixels[index + 3]
+  ];
+}
+
+function setPixelColor(x, y, rgba) {
+  const index = 4 * (y * width + x);
+
+  pixels[index] = rgba[0];
+  pixels[index + 1] = rgba[1];
+  pixels[index + 2] = rgba[2];
+  pixels[index + 3] = rgba[3];
+}
+
+function colorsMatch(a, b, tolerance = 20) {
+  return (
+    Math.abs(a[0] - b[0]) <= tolerance &&
+    Math.abs(a[1] - b[1]) <= tolerance &&
+    Math.abs(a[2] - b[2]) <= tolerance &&
+    Math.abs(a[3] - b[3]) <= tolerance
+  );
+}
+
+function colorToRGBA(hex) {
+  const c = color(hex);
+  return [red(c), green(c), blue(c), alpha(c)];
+}
 
 // ===== DRAWING EVENTS =====
 function mousePressed() {
     if (currentTool === "bucket") {
-    bucketFillMySection();
+    if (!pointInMySection(mouseX, mouseY)) return;
+
+    socket.emit("bucket_fill", {
+      x: mouseX,
+      y: mouseY,
+      color: colorPicker.value
+    });
+
     return;
   }
 
@@ -413,17 +497,8 @@ function mouseReleased() {
 
 // ===== DRAW RECEIVED DATA (STROKES) =====
 function drawStroke(event) {
-  if (event.phase === "bucket" && event.section) {
-    noStroke();
-    fill(event.color || "#ffffff");
-
-    rect(
-      event.section.xMin,
-      event.section.yMin,
-      event.section.xMax - event.section.xMin,
-      event.section.yMax - event.section.yMin
-    );
-
+  if (event.phase === "bucket") {
+    floodFill(event.x, event.y, event.color || "#000000", event.section);
     return;
   }
 
@@ -473,10 +548,6 @@ pencilBtn.addEventListener("click", () => {
 bucketBtn.addEventListener("click", () => {
   currentTool = "bucket";
   log("Bucket selected");
-  log("Bucket fill emitted");
-  socket.emit("bucket_fill", {
-    color: colorPicker.value
-  });
 });
 
 eraserBtn.addEventListener("click", () => {

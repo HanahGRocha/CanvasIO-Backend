@@ -2,31 +2,25 @@ const { getRoom, getUserSection } = require("../services/roomManager");
 const { appendEvent } = require("../services/eventLog");
 
 function handleBucketFill(io, socket) {
-    return ({ color }) => {
+    return ({ x, y, color }) => {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
 
-        console.log("BUCKET received", { roomId, userId, color });
-
-        if (!roomId || !userId || !color) return;
+        if (!roomId || !userId || x === undefined || y === undefined || !color) return;
 
         const room = getRoom(roomId);
         if (!room) return;
 
-        const section = getUserSection(roomId, userId) || {
-            xMin: 0,
-            yMin: 0,
-            xMax: 800,
-            yMax: 600
-        };
+        const section = getUserSection(roomId, userId);
 
         const event = appendEvent(room, {
             roomId,
             userId,
             strokeId: `${userId}-bucket-${Date.now()}`,
             color,
-            width: 1,
             phase: "bucket",
+            x,
+            y,
             section,
             pointsChunk: []
         });

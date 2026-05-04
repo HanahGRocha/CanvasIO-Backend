@@ -5,10 +5,6 @@ function handleUndo(io, socket) {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
 
-        console.log("UNDO received", { roomId, userId });
-
-        if (!roomId || !userId) return;
-
         const room = getRoom(roomId);
         if (!room) return;
 
@@ -23,16 +19,11 @@ function handleUndo(io, socket) {
             }
         }
 
-        console.log("UNDO lastStrokeId", lastStrokeId);
-
         if (!lastStrokeId) return;
 
-        room.strokes = room.strokes.filter(event => {
-            return event.strokeId !== lastStrokeId;
-        });
+        room.strokes = room.strokes.filter(event => event.strokeId !== lastStrokeId);
 
         room.currentOrder = 0;
-
         room.strokes = room.strokes.map(event => {
             room.currentOrder += 1;
             return {
