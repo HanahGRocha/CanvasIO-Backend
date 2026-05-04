@@ -6,6 +6,7 @@ const handleStrokeEvent = require("./handlers/strokeHandler");
 const handleDisconnect = require("./handlers/disconnectHandler");
 const handlePlayerReady = require("./handlers/readyHandler");
 const handleSubmitPrompt = require("./handlers/promptHandler");
+const handleClearUserStrokes = require("./handlers/clearHandler");
 
 function setupSocketServer(server) {
     const io = new Server(server, {
@@ -18,6 +19,7 @@ function setupSocketServer(server) {
         socket.on("player_ready", handlePlayerReady(io, socket));
         socket.on("submit_prompt", handleSubmitPrompt(io, socket));
         socket.on("disconnect", handleDisconnect(io, socket));
+        socket.on("clear_user_strokes", handleClearUserStrokes(io, socket));
     });
     return io;
 }

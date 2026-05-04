@@ -1,4 +1,4 @@
-const socket = io("https://canvasio-backend.onrender.com");
+const socket = window.socket;
 
 //==== ROUNDS ======
 let gameState = {
@@ -48,8 +48,8 @@ submitPromptBtn.addEventListener("click", () => {
 
   socket.emit("submit_prompt", {
       promptText,
-      canvasWidth: width,
-      canvasHeight: height
+      canvasWidth: canvasContainer.clientWidth,
+      canvasHeight: canvasContainer.clientHeight
   });
 
   hidePromptInput();
@@ -112,18 +112,11 @@ socket.on("state_patch", (data) => {
 
   localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
   if (gameState.mySection) {
-    drawSectionOverlay();
+    //drawSectionOverlay();
   }
 });
 
 socket.on("stroke_event", (e) => {
-  if (
-    typeof e.serverOrder === "number" &&
-    e.serverOrder <= lastSeenOrder
-  ) {
-    return;
-  }
-
   drawStroke(e);
 
   if (typeof e.serverOrder === "number") {
@@ -172,7 +165,7 @@ socket.on("sections_assigned", (data) => {
 
   log("Your section: " + JSON.stringify(gameState.mySection));
 
-  drawSectionOverlay();
+  //drawSectionOverlay();
 });
 
 socket.on("round_timer_started", (data) => {
@@ -200,6 +193,19 @@ socket.on("user_list", (users) => {
     }
       userListEl.appendChild(li);
   });
+});
+
+socket.on("canvas_resync", (data) => {
+  log("Canvas resynced");
+
+  background(255);
+
+  data.strokes.forEach((event) => {
+    drawStroke(event);
+  });
+
+  lastSeenOrder = data.currentOrder ?? -1;
+  localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
 });
 
 // ============= P5 SETUP ==========
@@ -449,6 +455,6 @@ undoBtn.addEventListener("click", () => {
 });
 
 clearBtn.addEventListener("click", () => {
-    log("Canvas cleared");
-    background(255);
+  log("Clearing your strokes...");
+  socket.emit("clear_user_strokes");
 });

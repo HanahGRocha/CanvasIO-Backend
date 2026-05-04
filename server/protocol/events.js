@@ -23,6 +23,7 @@ const game_state = "game_state";
 const undo_event = "undo_event";
 const redo_event = "redo_event";
 const clear_room = "clear_room";
+const clear_user_strokes = "clear_user_strokes";
 const player_ready = "player_ready";
 const player_unready = "player_unready";
 const submit_prompt = "submit_prompt";
