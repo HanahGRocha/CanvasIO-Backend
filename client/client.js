@@ -303,7 +303,7 @@ function pointInMySection(x, y) {
     y <= section.yMax
   );
 }
-//helper to show section assigned to users.
+//helper to show section assigned to users. for testing only
 function drawSectionOverlay() {
   const section = gameState.mySection;
   if (!section) return;
@@ -326,9 +326,22 @@ function drawSectionOverlay() {
 
   pop();
 }
+//bucket handler helper
+function bucketFillMySection() {
+  const selectedColor = colorPicker.value;
+
+  socket.emit("bucket_fill", {
+    color: selectedColor
+  });
+}
 
 // ===== DRAWING EVENTS =====
 function mousePressed() {
+    if (currentTool === "bucket") {
+    bucketFillMySection();
+    return;
+  }
+
   currentStrokeId = userId + "-" + Date.now();
 
   socket.emit("stroke_event", {
@@ -361,6 +374,8 @@ function mouseDragged() {
 
   if (currentTool === "eraser") {
     selectedColor = "#ffffff"; // erase
+    selectedWidth = Math.max(selectedWidth, 15);
+
   } else {
     selectedColor = colorPicker.value;
   }
@@ -395,6 +410,20 @@ function mouseReleased() {
 
 // ===== DRAW RECEIVED DATA (STROKES) =====
 function drawStroke(event) {
+  if (event.phase === "bucket" && event.section) {
+    noStroke();
+    fill(event.color || "#ffffff");
+
+    rect(
+      event.section.xMin,
+      event.section.yMin,
+      event.section.xMax - event.section.xMin,
+      event.section.yMax - event.section.yMin
+    );
+
+    return;
+  }
+
   if (!event.pointsChunk) return;
 
   //stroke(255);
@@ -451,6 +480,7 @@ eraserBtn.addEventListener("click", () => {
 
 undoBtn.addEventListener("click", () => {
   log("Undo clicked");
+  socket.emit("undo_event");
   
 });
 

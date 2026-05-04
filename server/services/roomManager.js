@@ -156,6 +156,10 @@ function shuffleArray(array) {
     return copy;
 }
 
+function shuffleArray(array) {
+    return [...array].sort(() => Math.random() - 0.5);
+}
+
 function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
     const room = getRoom(roomId);
     const userIds = room.users.map(u => u.userId);
@@ -163,24 +167,16 @@ function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
     if (userIds.length === 0) return null;
 
     const shuffledUserIds = shuffleArray(userIds);
-
-    const cols = Math.ceil(Math.sqrt(userIds.length));
-    const rows = Math.ceil(userIds.length / cols);
-
-    const cellWidth = canvasWidth / cols;
-    const cellHeight = canvasHeight / rows;
+    const sectionWidth = canvasWidth / shuffledUserIds.length;
 
     const assignments = {};
 
     shuffledUserIds.forEach((userId, index) => {
-        const col = index % cols;
-        const row = Math.floor(index / cols);
-
         assignments[userId] = {
-            xMin: col * cellWidth,
-            xMax: (col + 1) * cellWidth,
-            yMin: row * cellHeight,
-            yMax: (row + 1) * cellHeight
+            xMin: index * sectionWidth,
+            xMax: (index + 1) * sectionWidth,
+            yMin: 0,
+            yMax: canvasHeight
         };
     });
 
