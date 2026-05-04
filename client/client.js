@@ -370,7 +370,7 @@ function mouseDragged() {
   };
   
   let selectedColor = colorPicker.value;
-  const selectedWidth = parseInt(brushSize.value);
+  let selectedWidth = parseInt(brushSize.value);
 
   if (currentTool === "eraser") {
     selectedColor = "#ffffff"; // erase
@@ -399,6 +399,8 @@ function mouseDragged() {
 }
 
 function mouseReleased() {
+  if (currentTool === "bucket") return;
+  if (!currentStrokeId) return;
   socket.emit("stroke_event", {
     roomId,
     strokeId: currentStrokeId,
@@ -406,6 +408,7 @@ function mouseReleased() {
     phase: "end",
     pointsChunk: []
   });
+  currentStrokeId = null;
 }
 
 // ===== DRAW RECEIVED DATA (STROKES) =====
