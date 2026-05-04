@@ -473,6 +473,10 @@ pencilBtn.addEventListener("click", () => {
 bucketBtn.addEventListener("click", () => {
   currentTool = "bucket";
   log("Bucket selected");
+  log("Bucket fill emitted");
+  socket.emit("bucket_fill", {
+    color: colorPicker.value
+  });
 });
 
 eraserBtn.addEventListener("click", () => {

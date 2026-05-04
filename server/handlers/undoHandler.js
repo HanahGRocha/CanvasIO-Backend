@@ -5,26 +5,41 @@ function handleUndo(io, socket) {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
 
+        console.log("UNDO received", { roomId, userId });
+
         if (!roomId || !userId) return;
 
         const room = getRoom(roomId);
         if (!room) return;
 
-        const userStrokeIds = room.strokes
-            .filter(e => e.userId === userId && e.strokeId)
-            .map(e => e.strokeId);
+        let lastStrokeId = null;
 
-        const lastStrokeId = userStrokeIds[userStrokeIds.length - 1];
+        for (let i = room.strokes.length - 1; i >= 0; i--) {
+            const event = room.strokes[i];
+
+            if (event.userId === userId && event.strokeId) {
+                lastStrokeId = event.strokeId;
+                break;
+            }
+        }
+
+        console.log("UNDO lastStrokeId", lastStrokeId);
 
         if (!lastStrokeId) return;
 
-        room.strokes = room.strokes.filter(e => e.strokeId !== lastStrokeId);
+        room.strokes = room.strokes.filter(event => {
+            return event.strokeId !== lastStrokeId;
+        });
 
         room.currentOrder = 0;
-        room.strokes = room.strokes.map(e => ({
-            ...e,
-            serverOrder: ++room.currentOrder
-        }));
+
+        room.strokes = room.strokes.map(event => {
+            room.currentOrder += 1;
+            return {
+                ...event,
+                serverOrder: room.currentOrder
+            };
+        });
 
         io.to(roomId).emit("canvas_resync", {
             roomId,

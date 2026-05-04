@@ -6,12 +6,19 @@ function handleBucketFill(io, socket) {
         const roomId = socket.data.roomId;
         const userId = socket.data.userId;
 
+        console.log("BUCKET received", { roomId, userId, color });
+
         if (!roomId || !userId || !color) return;
 
         const room = getRoom(roomId);
-        const section = getUserSection(roomId, userId);
+        if (!room) return;
 
-        if (!room || !section) return;
+        const section = getUserSection(roomId, userId) || {
+            xMin: 0,
+            yMin: 0,
+            xMax: 800,
+            yMax: 600
+        };
 
         const event = appendEvent(room, {
             roomId,
