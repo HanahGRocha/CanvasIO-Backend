@@ -1,40 +1,60 @@
-const { getRoom } = require("../services/roomManager");
+const { getRoom, addUserToRoom } = require("../services/roomManager");
 const { getMissedEvents } = require("../services/eventLog");
 
-function handleJoinRoom(io,socket){
+function handleJoinRoom(io, socket) {
     return ({ roomId, userId, username, lastSeenOrder }) => {
         if (!roomId) return;
 
+        const resolvedUserId = userId || "anon";
+        const resolvedUsername = username || "Anonymous";
+
         socket.data.roomId = roomId;
-        socket.data.userId = userId || "anon";
-        socket.data.username = username || "anon";
+        socket.data.userId = resolvedUserId;
+        socket.data.username = resolvedUsername;
+
         socket.join(roomId);
 
         const room = getRoom(roomId);
 
-        // Add user to room
-        /*if (!room.users.includes(socket.data.userId)) {
-            room.users.push(socket.data.userId);
-        }*/
-        room.addUser({
-            userId: socket.data.userId,
-            username: socket.data.username
-        });
+        addUserToRoom(
+            roomId,
+            resolvedUserId,
+            socket.id,
+            resolvedUsername
+        );
 
-        const missed = getMissedEvents(room, lastSeenOrder);
+        const validLastSeen =
+            typeof lastSeenOrder === "number" &&
+            Number.isFinite(lastSeenOrder) &&
+            lastSeenOrder >= 0 &&
+            lastSeenOrder < room.currentOrder;
+
+        const strokes = validLastSeen
+            ? getMissedEvents(room, lastSeenOrder)
+            : room.strokes;
 
         socket.emit("state_patch", {
             roomId,
-            strokes: missed,
-            currentOrder: room.currentOrder
+            strokes,
+            fullSync: !validLastSeen,
+            currentOrder: room.currentOrder,
+            game: {
+                status: room.game.status,
+                roundNumber: room.game.roundNumber,
+                currentPrompt: room.game.currentPrompt,
+                currentPromptAuthor: room.game.currentPromptAuthor,
+                sectionAssignments: room.game.sectionAssignments,
+                roundEndsAt: room.game.roundEndsAt
+            }
         });
-        
-        io.to(roomId).emit("user_list", room.getUsers());
 
-        /*socket.to(roomId).emit("user_joined", { 
-            userId: socket.data.userId,
-            username: socket.data.username 
-        });*/
+        socket.to(roomId).emit("user_joined", {
+            userId: resolvedUserId,
+            username: resolvedUsername
+        });
+
+        socket.emit("user_list", room.getUsers());
+        socket.to(roomId).emit("user_list", room.getUsers());
     };
 }
 

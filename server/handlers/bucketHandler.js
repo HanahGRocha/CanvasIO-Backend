@@ -1,0 +1,32 @@
+const { getRoom, getUserSection } = require("../services/roomManager");
+const { appendEvent } = require("../services/eventLog");
+
+function handleBucketFill(io, socket) {
+    return ({ x, y, color }) => {
+        const roomId = socket.data.roomId;
+        const userId = socket.data.userId;
+
+        if (!roomId || !userId || x === undefined || y === undefined || !color) return;
+
+        const room = getRoom(roomId);
+        if (!room) return;
+
+        const section = getUserSection(roomId, userId);
+
+        const event = appendEvent(room, {
+            roomId,
+            userId,
+            strokeId: `${userId}-bucket-${Date.now()}`,
+            color,
+            phase: "bucket",
+            x,
+            y,
+            section,
+            pointsChunk: []
+        });
+
+        io.to(roomId).emit("stroke_event", event);
+    };
+}
+
+module.exports = handleBucketFill;

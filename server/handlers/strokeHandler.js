@@ -1,4 +1,4 @@
-const { getRoom } = require("../services/roomManager");
+const { getRoom, areAllPointsInUserSection } = require("../services/roomManager");
 const { appendEvent } = require("../services/eventLog");
 const { maybeBroadcast } = require("../services/chaosService");
 
@@ -8,14 +8,24 @@ function handleStrokeEvent(io, socket) {
         if (!roomId) return;
 
         const room = getRoom(roomId);
+        if (!room) return;
+
+        //if (room.game.status !== "drawing") return;
         
-        const normalizePayload = {
+        const normalizedPayload = {
             ...payload,
             roomId,
-            userId: payload.userId || socket.data.userId || "anon",
+            userId: payload?.userId || socket.data.userId || "anon",
         };
+
+        const points = normalizedPayload.pointsChunk || [];
+        const phase = normalizedPayload.phase;
+
+        //if (phase === "points" && !areAllPointsInUserSection(roomId, normalizedPayload.userId, points)) {
+        //    return;
+        //}
         
-        const event = appendEvent(room, normalizePayload);
+        const event = appendEvent(room, normalizedPayload);
 
         maybeBroadcast(() => {
             io.to(roomId).emit("stroke_event", event);

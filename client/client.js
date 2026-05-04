@@ -1,7 +1,21 @@
-const socket = io("https://canvasio-backend.onrender.com");
+const socket = window.socket;
+
+//==== ROUNDS ======
+let gameState = {
+  status: "lobby",
+  roundNumber: 0,
+  currentPrompt: null,
+  currentPromptAuthor: null,
+  sectionAssignments: {},
+  mySection: null,
+  roundEndsAt: null
+};
 
 // ===== STATE =====
-let lastSeenOrder = -1;
+let lastSeenOrder = Number(localStorage.getItem("canvasio_lastSeenOrder"));
+if (Number.isNaN(lastSeenOrder)) {
+  lastSeenOrder = -1;
+}
 const roomId = "room1";
 //const userId = "user-" + Math.floor(Math.random() * 1000);
 const userId = localStorage.getItem("userId");
@@ -14,6 +28,55 @@ let currentStrokeId = null;
 const logEl = document.getElementById("log");
 const log = (msg) => (logEl.textContent += msg + "\n");
 
+//===== PROMPTS ======
+const promptBox = document.getElementById("prompt-box");
+const promptInput = document.getElementById("prompt-input");
+const submitPromptBtn = document.getElementById("submit-prompt-btn");
+
+function showPromptInput() {
+  promptBox.style.display = "block";
+}
+
+function hidePromptInput() {
+  promptBox.style.display = "none";
+}
+
+submitPromptBtn.addEventListener("click", () => {
+  const promptText = promptInput.value.trim();
+
+  if (!promptText) return;
+
+  socket.emit("submit_prompt", {
+      promptText,
+      canvasWidth: canvasContainer.clientWidth,
+      canvasHeight: canvasContainer.clientHeight
+  });
+
+  hidePromptInput();
+});
+
+const readyBtn = document.getElementById("readyBtn");
+
+readyBtn.addEventListener("click", () => {
+  socket.emit("player_ready");
+  log("You are ready");
+});
+
+socket.on("room_ready", (data) => {
+  log("Ready users: " + Object.keys(data.readyUsers).length);
+
+  if (data.allReady) {
+    log("All players ready");
+  }
+});
+
+socket.on("room_reset", () => {
+  log("Canvas reset");
+  background(255); // clears canvas
+  lastSeenOrder = -1;
+  localStorage.setItem("canvasio_lastSeenOrder", "-1");
+});
+
 // ===== SOCKET EVENTS =====
 socket.on("connect", () => {
   log("Connected: " + socket.id);
@@ -23,11 +86,34 @@ socket.on("connect", () => {
 socket.on("state_patch", (data) => {
   log("STATE_PATCH: " + data.strokes.length);
 
+   if (data.game) {
+    gameState = {
+      ...gameState,
+      ...data.game,
+      mySection: data.game.sectionAssignments?.[userId] || null
+    };
+  }
+
+  if (data.fullSync) {
+    background(255);
+  }
+
   data.strokes.forEach((e) => {
+    drawStroke(e);
+
     if (typeof e.serverOrder === "number") {
       lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
     }
   });
+
+  if (typeof data.currentOrder === "number") {
+    lastSeenOrder = Math.max(lastSeenOrder, data.currentOrder);
+  }
+
+  localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
+  if (gameState.mySection) {
+    //drawSectionOverlay();
+  }
 });
 
 socket.on("stroke_event", (e) => {
@@ -35,7 +121,61 @@ socket.on("stroke_event", (e) => {
 
   if (typeof e.serverOrder === "number") {
     lastSeenOrder = Math.max(lastSeenOrder, e.serverOrder);
+    localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
   }
+});
+
+socket.on("game_started", (data) => {
+  gameState.status = data.status;
+  gameState.roundNumber = data.roundNumber;
+  log(`Game started - Round ${data.roundNumber}`);
+});
+
+socket.on("round_started", (data) => {
+  gameState.status = data.status;
+  gameState.roundNumber = data.roundNumber;
+  gameState.currentPromptAuthor = data.currentPromptAuthor;
+
+  log(`Round ${data.roundNumber} started`);  
+});
+
+socket.on("prompt_request", (data) => {
+  gameState.currentPromptAuthor = data.promptAuthor;
+  gameState.roundNumber = data.roundNumber;
+
+  if (data.promptAuthor === userId) {
+    log("You need to submit the prompt!");
+    showPromptInput();
+  } else {
+    log("Waiting for another player to submit prompt...");
+  }
+});
+
+socket.on("prompt_submitted", (data) => {
+  gameState.currentPrompt = data.promptText;
+  gameState.roundNumber = data.roundNumber;
+
+  log("Prompt: " + data.promptText);
+});
+
+socket.on("sections_assigned", (data) => {
+  gameState.sectionAssignments = data.sections;
+  gameState.roundNumber = data.roundNumber;
+  gameState.mySection = data.sections[userId];
+
+  log("Your section: " + JSON.stringify(gameState.mySection));
+
+  //drawSectionOverlay();
+});
+
+socket.on("round_timer_started", (data) => {
+  gameState.roundEndsAt = data.roundEndsAt;
+  log("Timer started");
+});
+
+socket.on("round_ended", (data) => {
+  gameState.status = "round_end";
+  log(`Round ${data.roundNumber} ended`);
 });
 
 
@@ -55,9 +195,21 @@ socket.on("user_list", (users) => {
   });
 });
 
+socket.on("canvas_resync", (data) => {
+  background(255);
+
+  data.strokes.forEach((event) => {
+    drawStroke(event);
+  });
+
+  lastSeenOrder = data.currentOrder ?? -1;
+  localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
+});
+
 // ============= P5 SETUP ==========
 // Resize based on window size
 function setup() {
+  pixelDensity(1);
   const canvasContainer = document.getElementById("canvas-container");
 
   const width = canvasContainer.clientWidth;
@@ -137,9 +289,143 @@ window.onload = function() {
         });
     }
 };
+// helper to prevent users from drawing outside their section. (backend does this, extra security)
+function pointInMySection(x, y) {
+  const section = gameState.mySection;
+
+  if (!section) return true; // allow free draw before section mode
+
+  return (
+    x >= section.xMin &&
+    x <= section.xMax &&
+    y >= section.yMin &&
+    y <= section.yMax
+  );
+}
+//helper to show section assigned to users. for testing only
+function drawSectionOverlay() {
+  const section = gameState.mySection;
+  if (!section) return;
+
+  push();
+
+  noFill();
+  stroke(0);
+  strokeWeight(2);
+  drawingContext.setLineDash([8, 8]);
+
+  rect(
+    section.xMin,
+    section.yMin,
+    section.xMax - section.xMin,
+    section.yMax - section.yMin
+  );
+
+  drawingContext.setLineDash([]);
+
+  pop();
+}
+//bucket handler helper
+function bucketFillMySection() {
+  const selectedColor = colorPicker.value;
+
+  socket.emit("bucket_fill", {
+    color: selectedColor
+  });
+}
+//helpers for selective bucket fill
+function floodFill(startX, startY, fillColor, section = null) {
+  startX = Math.floor(startX);
+  startY = Math.floor(startY);
+
+  loadPixels();
+
+  const target = getPixelColor(startX, startY);
+  const replacement = colorToRGBA(fillColor);
+
+  if (colorsMatch(target, replacement)) return;
+
+  const stack = [[startX, startY]];
+
+  while (stack.length > 0) {
+    const [x, y] = stack.pop();
+
+    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+
+    if (section) {
+      if (
+        x < section.xMin ||
+        x > section.xMax ||
+        y < section.yMin ||
+        y > section.yMax
+      ) {
+        continue;
+      }
+    }
+
+    const current = getPixelColor(x, y);
+
+    if (!colorsMatch(current, target)) continue;
+
+    setPixelColor(x, y, replacement);
+
+    stack.push([x + 1, y]);
+    stack.push([x - 1, y]);
+    stack.push([x, y + 1]);
+    stack.push([x, y - 1]);
+  }
+
+  updatePixels();
+}
+
+function getPixelColor(x, y) {
+  const index = 4 * (y * width + x);
+
+  return [
+    pixels[index],
+    pixels[index + 1],
+    pixels[index + 2],
+    pixels[index + 3]
+  ];
+}
+
+function setPixelColor(x, y, rgba) {
+  const index = 4 * (y * width + x);
+
+  pixels[index] = rgba[0];
+  pixels[index + 1] = rgba[1];
+  pixels[index + 2] = rgba[2];
+  pixels[index + 3] = rgba[3];
+}
+
+function colorsMatch(a, b, tolerance = 20) {
+  return (
+    Math.abs(a[0] - b[0]) <= tolerance &&
+    Math.abs(a[1] - b[1]) <= tolerance &&
+    Math.abs(a[2] - b[2]) <= tolerance &&
+    Math.abs(a[3] - b[3]) <= tolerance
+  );
+}
+
+function colorToRGBA(hex) {
+  const c = color(hex);
+  return [red(c), green(c), blue(c), alpha(c)];
+}
 
 // ===== DRAWING EVENTS =====
 function mousePressed() {
+    if (currentTool === "bucket") {
+    if (!pointInMySection(mouseX, mouseY)) return;
+
+    socket.emit("bucket_fill", {
+      x: mouseX,
+      y: mouseY,
+      color: colorPicker.value
+    });
+
+    return;
+  }
+
   currentStrokeId = userId + "-" + Date.now();
 
   socket.emit("stroke_event", {
@@ -154,6 +440,11 @@ function mousePressed() {
 }
 
 function mouseDragged() {
+  // Check to make sure no two users draw at same time at the same spot.
+  if (!pointInMySection(mouseX, mouseY)) {
+    return;
+  }
+
   const pt = {
     x: mouseX,
     y: mouseY,
@@ -163,10 +454,12 @@ function mouseDragged() {
   };
   
   let selectedColor = colorPicker.value;
-  const selectedWidth = parseInt(brushSize.value);
+  let selectedWidth = parseInt(brushSize.value);
 
   if (currentTool === "eraser") {
     selectedColor = "#ffffff"; // erase
+    selectedWidth = Math.max(selectedWidth, 15);
+
   } else {
     selectedColor = colorPicker.value;
   }
@@ -190,6 +483,8 @@ function mouseDragged() {
 }
 
 function mouseReleased() {
+  if (currentTool === "bucket") return;
+  if (!currentStrokeId) return;
   socket.emit("stroke_event", {
     roomId,
     strokeId: currentStrokeId,
@@ -197,10 +492,16 @@ function mouseReleased() {
     phase: "end",
     pointsChunk: []
   });
+  currentStrokeId = null;
 }
 
 // ===== DRAW RECEIVED DATA (STROKES) =====
 function drawStroke(event) {
+  if (event.phase === "bucket") {
+    floodFill(event.x, event.y, event.color || "#000000", event.section);
+    return;
+  }
+
   if (!event.pointsChunk) return;
 
   //stroke(255);
@@ -257,10 +558,11 @@ eraserBtn.addEventListener("click", () => {
 
 undoBtn.addEventListener("click", () => {
   log("Undo clicked");
+  socket.emit("undo_event");
   
 });
 
 clearBtn.addEventListener("click", () => {
-    log("Canvas cleared");
-    background(255);
+  log("Clearing your strokes...");
+  socket.emit("clear_user_strokes");
 });
