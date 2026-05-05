@@ -68,22 +68,24 @@
 
   <!-- CANVAS AREA -->
   <div id="canvas-area">
-    <div id="canvas-container"></div>
+    <div id="canvas-container">
+      <div id="section-overlay"></div>
+    </div>
     <pre id="log"></pre>
-  </div>
-  <div id="right-panel">
-    <button id="readyBtn">Ready</button>
+    </div>
+    <div id="right-panel">
+      <button id="readyBtn">Ready</button>
      
-    <div id="round-info" style="display:none;">
-      <div id="round-prompt"></div>
-      <div id="round-timer"></div>
-    </div>
+      <div id="round-info" style="display:none;">
+        <div id="round-prompt"></div>
+        <div id="round-timer"></div>
+      </div>
 
-    <div id="prompt-box" style="display:none;">
-      <input id="prompt-input" placeholder="Enter prompt">
-      <button id="submit-prompt-btn">Submit Prompt</button>
+      <div id="prompt-box" style="display:none;">
+        <input id="prompt-input" placeholder="Enter prompt">
+        <button id="submit-prompt-btn">Submit Prompt</button>
+      </div>
     </div>
-  </div>
 </div>
 
 <!-- SOCKET.IO -->

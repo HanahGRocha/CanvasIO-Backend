@@ -111,7 +111,7 @@ socket.on("state_patch", (data) => {
 
   localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
   if (gameState.mySection) {
-    //drawSectionOverlay();
+    drawSectionOverlay();
   }
 });
 
@@ -212,7 +212,7 @@ socket.on("sections_assigned", (data) => {
 
   log("Your section: " + JSON.stringify(gameState.mySection));
 
-  //drawSectionOverlay();
+  drawSectionOverlay();
 });
 
 socket.on("round_timer_started", (data) => {
@@ -353,27 +353,30 @@ function pointInMySection(x, y) {
 }
 //helper to show section assigned to users. for testing only
 function drawSectionOverlay() {
+  const overlay = document.getElementById("section-overlay");
+  const canvasEl = document.querySelector("#canvas-container canvas");
   const section = gameState.mySection;
-  if (!section) return;
 
-  push();
+  if (!overlay || !section || !canvasEl) return;
 
-  noFill();
-  stroke(0);
-  strokeWeight(2);
-  drawingContext.setLineDash([8, 8]);
+  overlay.innerHTML = "";
 
-  rect(
-    section.xMin,
-    section.yMin,
-    section.xMax - section.xMin,
-    section.yMax - section.yMin
-  );
+  const rect = canvasEl.getBoundingClientRect();
 
-  drawingContext.setLineDash([]);
+  const scaleX = rect.width / canvasEl.width;
+  const scaleY = rect.height / canvasEl.height;
 
-  pop();
+  const box = document.createElement("div");
+  box.className = "section-box";
+
+  box.style.left = section.xMin * scaleX + "px";
+  box.style.top = section.yMin * scaleY + "px";
+  box.style.width = (section.xMax - section.xMin) * scaleX + "px";
+  box.style.height = (section.yMax - section.yMin) * scaleY + "px";
+
+  overlay.appendChild(box);
 }
+
 //bucket handler helper
 function bucketFillMySection() {
   const selectedColor = colorPicker.value;
