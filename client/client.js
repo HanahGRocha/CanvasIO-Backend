@@ -157,8 +157,53 @@ socket.on("prompt_submitted", (data) => {
   promptInput.value = "";
   hidePromptInput();
 
+  showRoundInfo(data.promptText);
+
   log("Prompt: " + data.promptText);
 });
+
+const roundInfo = document.getElementById("round-info");
+const roundPrompt = document.getElementById("round-prompt");
+const roundTimer = document.getElementById("round-timer");
+
+let timerInterval = null;
+
+function showRoundInfo(promptText) {
+  roundPrompt.textContent = promptText;
+  roundInfo.style.display = "block";
+}
+
+function hideRoundInfo() {
+  roundInfo.style.display = "none";
+  roundPrompt.textContent = "";
+  roundTimer.textContent = "";
+
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function startRoundCountdown(roundEndsAt) {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+  }
+
+  timerInterval = setInterval(() => {
+    const msLeft = new Date(roundEndsAt).getTime() - Date.now();
+    const secondsLeft = Math.max(0, Math.ceil(msLeft / 1000));
+
+    const minutes = Math.floor(secondsLeft / 60);
+    const seconds = secondsLeft % 60;
+
+    roundTimer.textContent = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+
+    if (secondsLeft <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }, 250);
+}
 
 socket.on("sections_assigned", (data) => {
   gameState.sectionAssignments = data.sections;
@@ -172,11 +217,13 @@ socket.on("sections_assigned", (data) => {
 
 socket.on("round_timer_started", (data) => {
   gameState.roundEndsAt = data.roundEndsAt;
+  startRoundCountdown(data.roundEndsAt);
   log("Timer started");
 });
 
 socket.on("round_ended", (data) => {
   gameState.status = "round_end";
+  hideRoundInfo();
   log(`Round ${data.roundNumber} ended`);
 });
 

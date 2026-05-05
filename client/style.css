@@ -395,6 +395,33 @@ button {
   margin-top: 15px;
 }
 
+#round-info {
+  width: 180px;
+  margin-top: 15px;
+  padding: 14px;
+
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 16px;
+
+  backdrop-filter: blur(14px);
+  color: white;
+  text-align: center;
+}
+
+#round-prompt {
+  font-size: 14px;
+  font-weight: bold;
+  margin-bottom: 10px;
+  word-wrap: break-word;
+}
+
+#round-timer {
+  font-size: 22px;
+  font-weight: bold;
+  color: #a855f7;
+}
+
 #right-panel {
   display: flex;
   flex-direction: column;
