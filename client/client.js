@@ -43,9 +43,8 @@ function hidePromptInput() {
 
 submitPromptBtn.addEventListener("click", () => {
   const promptText = promptInput.value.trim();
-
   if (!promptText) return;
-
+  const canvasContainer = document.getElementById("canvas-container");
   socket.emit("submit_prompt", {
       promptText,
       canvasWidth: canvasContainer.clientWidth,
@@ -154,6 +153,9 @@ socket.on("prompt_request", (data) => {
 socket.on("prompt_submitted", (data) => {
   gameState.currentPrompt = data.promptText;
   gameState.roundNumber = data.roundNumber;
+
+  promptInput.value = "";
+  hidePromptInput();
 
   log("Prompt: " + data.promptText);
 });
