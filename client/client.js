@@ -28,6 +28,7 @@ if (!userId) {
 
 const username = localStorage.getItem("username");
 let currentStrokeId = null;
+let usersById = {};
 
 // ===== LOGGING =====
 const logEl = document.getElementById("log");
@@ -150,6 +151,7 @@ socket.on("state_patch", (data) => {
   //  drawSectionOverlay();
   //}
   updateToolAccess();
+  updateTurnStatus();
 });
 
 socket.on("stroke_event", (e) => {
@@ -176,6 +178,7 @@ socket.on("game_started", (data) => {
 
   log(`Game started - Round ${data.roundNumber}`);
   updateToolAccess();
+  updateTurnStatus();
 });
 
 socket.on("round_started", (data) => {
@@ -186,6 +189,7 @@ socket.on("round_started", (data) => {
 
   log(`Round ${data.roundNumber} started`);  
   updateToolAccess();
+  updateTurnStatus();
 });
 
 socket.on("prompt_request", (data) => {
@@ -208,7 +212,7 @@ socket.on("prompt_submitted", (data) => {
   hidePromptInput();
 
   showRoundInfo(data.promptText);
-
+  updateTurnStatus();
   log("Prompt: " + data.promptText);
 });
 
@@ -232,6 +236,38 @@ function hideRoundInfo() {
     clearInterval(timerInterval);
     timerInterval = null;
   }
+}
+
+function updateTurnStatus() {
+  const turnStatus = document.getElementById("turn-status");
+  if (!turnStatus) return;
+
+  if (gameState.status === "lobby") {
+    turnStatus.textContent = "Free draw mode";
+    return;
+  }
+
+  if (gameState.status === "waiting_prompt") {
+    if (gameState.currentPromptAuthor === userId) {
+      turnStatus.textContent = "Your turn to enter a prompt";
+    } else {
+      const name = usersById[gameState.currentPromptAuthor] || "Another player";
+      turnStatus.textContent = `Waiting for ${name} to enter a prompt`;
+    }
+    return;
+  }
+
+  if (gameState.status === "drawing") {
+    if (gameState.currentDrawingUser === userId) {
+      turnStatus.textContent = "🎨 Your turn to draw!";
+    } else {
+      const name = usersById[gameState.currentDrawingUser] || "Another player";
+      turnStatus.textContent = `${name} is drawing`;
+    }
+    return;
+  }
+
+  turnStatus.textContent = "Round changing...";
 }
 
 function startRoundCountdown(roundEndsAt) {
@@ -274,6 +310,7 @@ socket.on("round_timer_started", (data) => {
 socket.on("round_ended", (data) => {
   gameState.status = "round_end";
   hideRoundInfo();
+  updateTurnStatus();
   log(`Round ${data.roundNumber} ended`);
 });
 
@@ -290,8 +327,14 @@ socket.on("user_list", (users) => {
     if (user.userId === userId) {
       li.style.fontWeight = "bold"; // highlight yourself
     }
+
+    if (user.userId === gameState.currentDrawingUser) {
+      li.textContent += " 🎨 drawing";
+      li.style.color = "#ffd700";
+    }
       userListEl.appendChild(li);
   });
+  updateTurnStatus();
 });
 
 socket.on("canvas_resync", (data) => {

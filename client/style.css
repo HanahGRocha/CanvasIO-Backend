@@ -323,6 +323,17 @@ canvas {
     background: white; 
 }
 
+#turn-status {
+  width: 180px;
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+  text-align: center;
+  font-weight: bold;
+}
+
 /* ALLIGN toolbar and canvas side-by-side */
 .game-container {
     flex:1;
