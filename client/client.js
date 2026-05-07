@@ -61,7 +61,7 @@ function updateToolAccess() {
   pencilBtn.disabled = !enabled;
   bucketBtn.disabled = !enabled;
   eraserBtn.disabled = !enabled;
-  undoBtn.disabled = !enabled;
+  //undoBtn.disabled = !enabled;
   clearBtn.disabled = !enabled;
 
   if (enabled) {
@@ -166,7 +166,6 @@ socket.on("stroke_event", (e) => {
 socket.on("game_started", (data) => {
   gameState.status = data.status;
   gameState.roundNumber = data.roundNumber;
-
   gameState.currentPromptAuthor = data.currentPromptAuthor;
   gameState.currentDrawingUser = data.currentDrawingUser;
 
@@ -185,7 +184,16 @@ socket.on("round_started", (data) => {
   gameState.status = data.status;
   gameState.roundNumber = data.roundNumber;
   gameState.currentPromptAuthor = data.currentPromptAuthor;
-  gameState.currentDrawingUser = data.currentDrawingUser
+  gameState.currentDrawingUser = data.currentDrawingUser;
+
+  if (data.status === "waiting_prompt") {
+    hideRoundInfo();
+  }
+
+  if (data.currentPrompt) {
+    gameState.currentPrompt = data.currentPrompt;
+    showRoundInfo(data.currentPrompt);
+  }
 
   log(`Round ${data.roundNumber} started`);  
   updateToolAccess();
@@ -202,6 +210,7 @@ socket.on("prompt_request", (data) => {
   } else {
     log("Waiting for another player to submit prompt...");
   }
+  updateTurnStatus();
 });
 
 socket.on("prompt_submitted", (data) => {
@@ -303,13 +312,18 @@ function startRoundCountdown(roundEndsAt) {
 
 socket.on("round_timer_started", (data) => {
   gameState.roundEndsAt = data.roundEndsAt;
+  if (gameState.currentPrompt) {
+    showRoundInfo(gameState.currentPrompt);
+  }
   startRoundCountdown(data.roundEndsAt);
+  updateTurnStatus();
   log("Timer started");
 });
 
 socket.on("round_ended", (data) => {
   gameState.status = "round_end";
   hideRoundInfo();
+  updateToolAccess();
   updateTurnStatus();
   log(`Round ${data.roundNumber} ended`);
 });
@@ -319,8 +333,11 @@ const userListEl = document.getElementById("user-list");
 
 socket.on("user_list", (users) => {
   userListEl.innerHTML = "";
+  usersById = {};
 
   users.forEach((user) => {
+    usersById[user.userId] = user.username;
+    
     const li = document.createElement("li");
     li.textContent = user.username;
     
@@ -599,6 +616,7 @@ function mousePressed() {
 
 function mouseDragged() {
   if (!canDraw()) return;
+  if (!currentStrokeId) return;
   // Check to make sure no two users draw at same time at the same spot.
   //if (!pointInMySection(mouseX, mouseY)) {
   //  return;
@@ -700,7 +718,7 @@ function setActiveButton(activeBtn) {
 const pencilBtn = document.getElementById("pencil");
 const bucketBtn = document.getElementById("bucket");
 const eraserBtn = document.getElementById("eraser");
-const undoBtn = document.getElementById("undoBtn");
+//const undoBtn = document.getElementById("undoBtn");
 const clearBtn = document.getElementById("clearBtn");
 const colorPicker = document.querySelector(".color-picker");
 const brushSize = document.getElementById("brushSize");
@@ -758,12 +776,11 @@ eraserBtn.addEventListener("click", () => {
 
 });
 
-undoBtn.addEventListener("click", () => {
-  log("Undo clicked");
+//undoBtn.addEventListener("click", () => {
+//  log("Undo clicked");
 /*socket.emit("undo_event");*/
-  socket.emit("undo");
-  
-});
+//  socket.emit("undo");
+//});
 
 clearBtn.addEventListener("click", () => {
   if (!canDraw()) return;  
