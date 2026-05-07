@@ -10,8 +10,10 @@ function handleBucketFill(io, socket) {
 
         const room = getRoom(roomId);
         if (!room) return;
+
+        const isFreeDraw = room.game.status === "lobby";
         
-        if (room.game.currentDrawingUser !== userId) return;
+        if (!isFreeDraw && room.game.currentDrawingUser !== userId) return;
 
         const event = appendEvent(room, {
             roomId,
