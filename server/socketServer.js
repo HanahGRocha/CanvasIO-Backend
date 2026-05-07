@@ -21,7 +21,7 @@ function setupSocketServer(server) {
         socket.on("player_ready", handlePlayerReady(io, socket));
         socket.on("submit_prompt", handleSubmitPrompt(io, socket));
         socket.on("disconnect", handleDisconnect(io, socket));
-        socket.on("undo_event", handleUndo(io, socket));
+        socket.on("undo", handleUndo(io, socket));
         socket.on("clear_user_strokes", handleClearUserStrokes(io, socket));
         socket.on("bucket_fill", handleBucketFill(io, socket));
     });

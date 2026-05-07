@@ -17,12 +17,12 @@
 <svg xmlns="http://www.w3.org" version="1.1" width="0" height="0" style="display:none;">
   <defs>
     <filter id="goo" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="6.5" result="blur" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur"/>
       <feColorMatrix in="blur" mode="matrix"
         values="1 0 0 0 0  
                 0 1 0 0 0  
                 0 0 1 0 0  
-                0 0 0 18 -7"
+                0 0 0 12 -5"
         result="goo" />
       <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
     </filter>
@@ -31,11 +31,11 @@
 
 <header class="main-header">
   <div class="paintContainer">
-    <div class="roller"></div>
+    <img class="logo" src="https://img.icons8.com/color/48/paint-bucket.png" alt="paint-bucket"/>
   </div>
 
   <div class="goo" id="drip-container">
-    <h1 id="header-text">CANVASIO</h1>
+    <h1 id="header-text">CANVAS.IO</h1>
   </div>
 </header>
 
@@ -58,13 +58,33 @@
       <label>Size</label>
       <input type="range" id="brushSize" min="1" max="20" value="3">
     </div>
+    
+    <button id="pencil">
+      <div class="inner"></div>
+      <img src="https://img.icons8.com/ios/50/paint-brush.png" class="icon" alt="brush">
+    </button>
+    
+    <button id="bucket">
+      <div class="inner"></div>
+      <img src="https://img.icons8.com/ios/50/paint-bucket.png" class="icon" />
+    </button>
+    
+    <button id="eraser">
+      <div class="inner"></div>
+      <img src="https://img.icons8.com/windows/32/eraser.png" class="icon" />
+    </button>
+    
+    <button id="undoBtn">
+      <div class="inner"></div>
+      <img src="https://img.icons8.com/ios/50/return.png" class="icon" alt="undo">
+    </button>
+    
+    <button id="clearBtn">
+      <div class="inner"></div>
+      <img src="https://img.icons8.com/ios/50/delete--v1.png" class="icon" alt="clear">
+    </button>
 
-    <button id="pencil"><div class="inner"></div><span>Pencil</span></button>
-    <button id="bucket"><div class="inner"></div><span>Bucket</span></button>
-    <button id="eraser"><div class="inner"></div><span>Eraser</span></button>
-    <button id="undoBtn"><div class="inner"></div><span>Undo</span></button>
-    <button id="clearBtn"><div class="inner"></div><span>Clear</span></button>
-  </div>
+</div>
 
   <!-- CANVAS AREA -->
   <div id="canvas-area">
