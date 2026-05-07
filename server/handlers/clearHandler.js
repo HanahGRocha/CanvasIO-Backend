@@ -10,6 +10,8 @@ function handleClearUserStrokes(io, socket) {
         const room = getRoom(roomId);
         if (!room) return;
 
+        if (room.game.currentDrawingUser !== userId) return;
+
         // Remove only this user's stroke events
         room.strokes = room.strokes.filter(event => event.userId !== userId);
 

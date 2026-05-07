@@ -119,17 +119,29 @@ function startNextRound(roomId) {
 
     if (userIds.length === 0) return null;
 
-    const randomIndex = Math.floor(Math.random() * userIds.length);
-    const selectedUserId = userIds[randomIndex];
+    room.strokes = [];
+    room.currentOrder = 0;
+
+    const promptAuthor = pickRandomDifferent(
+        userIds,
+        room.game.currentPromptAuthor
+    );
 
     room.game.status = "waiting_prompt";
     room.game.roundNumber += 1;
-    room.game.currentPromptAuthor = selectedUserId;
+    room.game.currentPromptAuthor = promptAuthor;
+    room.game.currentDrawingUser = null;
     room.game.currentPrompt = null;
-    room.game.sectionAssignments = {};
     room.game.roundEndsAt = null;
+    room.game.drawingQueue = [];
 
     return room;
+}
+
+function pickRandomDifferent(userIds, avoidUserId = null) {
+    const candidates = userIds.filter(id => id !== avoidUserId);
+    const pool = candidates.length > 0 ? candidates : userIds;
+    return pool[Math.floor(Math.random() * pool.length)];
 }
 
 function submitRoundPrompt(roomId, userId, promptText) {
@@ -139,8 +151,23 @@ function submitRoundPrompt(roomId, userId, promptText) {
     if (room.game.currentPromptAuthor !== userId) return null;
     if (!promptText || typeof promptText !== "string") return null;
 
+    const userIds = room.users.map(u => u.userId);
+    const shuffledDrawers = shuffleArray(userIds);
+
+    // SET QUEUE FIRST
+    room.game.drawingQueue = shuffledDrawers;
+
+    // THEN PICK FIRST DRAWER
+    room.game.currentDrawingUser = room.game.drawingQueue.shift();
+
     room.game.currentPrompt = promptText;
     room.game.status = "drawing";
+
+    console.log("DRAWER FIXED", {
+        users: userIds,
+        currentDrawingUser: room.game.currentDrawingUser,
+        queue: room.game.drawingQueue
+    });
 
     return room;
 }
@@ -186,7 +213,7 @@ function assignSections(roomId, canvasWidth = 800, canvasHeight = 600) {
 
 function getUserSection(roomId, userId) {
     const room = getRoom(roomId);
-    return room.game.sectionAssignments[userId] || null;
+    return room.game.sectionAssignments?.[userId] || null;
 }
 
 function isPointInSection(point, section) {
@@ -236,28 +263,59 @@ function endCurrentRound(roomId, io) {
         room.game.timerHandle = null;
     }
 
-    room.game.status = "round_end";
     room.game.roundEndsAt = null;
+
+    const nextDrawer = room.game.drawingQueue.shift();
+
+    if (nextDrawer) {
+        room.game.currentDrawingUser = nextDrawer;
+        room.game.status = "drawing";
+        room.game.roundNumber += 1;
+
+        beginRoundTimer(roomId, io);
+
+        io.to(roomId).emit("round_started", {
+            roomId,
+            roundNumber: room.game.roundNumber,
+            status: room.game.status,
+            currentPrompt: room.game.currentPrompt,
+            currentPromptAuthor: room.game.currentPromptAuthor,
+            currentDrawingUser: room.game.currentDrawingUser
+        });
+
+        io.to(roomId).emit("round_timer_started", {
+            roomId,
+            roundNumber: room.game.roundNumber,
+            roundDuration: room.game.roundDuration,
+            roundEndsAt: room.game.roundEndsAt
+        });
+
+        return room;
+    }
+
+    // Everyone has drawn. Start a new prompt round.
+    room.game.status = "round_end";
+    room.game.currentDrawingUser = null;
 
     io.to(roomId).emit("round_ended", {
         roomId,
         roundNumber: room.game.roundNumber
     });
 
-    clearRoundDrawingState(roomId);
-
-    io.to(roomId).emit("room_reset", {
-        roomId
-    });
-
     const nextRoom = startNextRound(roomId);
-    if (!nextRoom) return null;
+
+    io.to(roomId).emit("canvas_resync", {
+        roomId,
+        strokes: [],
+        currentOrder: 0
+    });
 
     io.to(roomId).emit("round_started", {
         roomId,
         roundNumber: nextRoom.game.roundNumber,
         status: nextRoom.game.status,
-        currentPromptAuthor: nextRoom.game.currentPromptAuthor
+        currentPromptAuthor: nextRoom.game.currentPromptAuthor,
+        currentDrawingUser: nextRoom.game.currentDrawingUser
     });
 
     io.to(roomId).emit("prompt_request", {

@@ -11,11 +11,14 @@ class Room {
             roundNumber: 0,
             readyUsers: {},
             currentPromptAuthor: null,
+            currentDrawingUser: null,
             currentPrompt: null,
+            drawingQueue: [],
+            usedPromptAuthors: [],
+            roundDuration:40000,
             sectionAssignments: {},
-            roundDuration: 60000,
             roundEndsAt: null,
-            timerHandle: null
+            timerHandle: null          
         };
     }
 

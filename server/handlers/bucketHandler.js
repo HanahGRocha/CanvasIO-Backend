@@ -1,4 +1,4 @@
-const { getRoom, getUserSection } = require("../services/roomManager");
+const { getRoom } = require("../services/roomManager");
 const { appendEvent } = require("../services/eventLog");
 
 function handleBucketFill(io, socket) {
@@ -10,8 +10,8 @@ function handleBucketFill(io, socket) {
 
         const room = getRoom(roomId);
         if (!room) return;
-
-        const section = getUserSection(roomId, userId);
+        
+        if (room.game.currentDrawingUser !== userId) return;
 
         const event = appendEvent(room, {
             roomId,
@@ -21,7 +21,7 @@ function handleBucketFill(io, socket) {
             phase: "bucket",
             x,
             y,
-            section,
+            section: null,
             pointsChunk: []
         });
 

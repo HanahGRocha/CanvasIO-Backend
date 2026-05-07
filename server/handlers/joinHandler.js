@@ -43,6 +43,7 @@ function handleJoinRoom(io, socket) {
                 roundNumber: room.game.roundNumber,
                 currentPrompt: room.game.currentPrompt,
                 currentPromptAuthor: room.game.currentPromptAuthor,
+                currentDrawingUser: room.game.currentDrawingUser,
                 sectionAssignments: room.game.sectionAssignments,
                 roundEndsAt: room.game.roundEndsAt
             }

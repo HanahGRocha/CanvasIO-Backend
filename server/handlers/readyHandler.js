@@ -24,6 +24,14 @@ function handlePlayerReady(io, socket) {
 
         if (!allReady) return;
 
+        updatedRoom.strokes = [];
+        updatedRoom.currentOrder = 0;
+
+        io.to(roomId).emit("canvas_resync", {
+            roomId,
+            strokes: [],
+            currentOrder: 0
+        });
         const room = startNextRound(roomId);
         if (!room) return;
 
@@ -31,7 +39,8 @@ function handlePlayerReady(io, socket) {
             roomId,
             roundNumber: room.game.roundNumber,
             status: room.game.status,
-            currentPromptAuthor: room.game.currentPromptAuthor
+            currentPromptAuthor: room.game.currentPromptAuthor,
+            currentDrawingUser: room.game.currentDrawingUser
         });
 
         io.to(roomId).emit("prompt_request", {

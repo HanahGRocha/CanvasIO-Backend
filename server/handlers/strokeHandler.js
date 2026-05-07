@@ -18,6 +18,12 @@ function handleStrokeEvent(io, socket) {
             userId: payload?.userId || socket.data.userId || "anon",
         };
 
+        const isFreeDraw = room.game.status === "lobby";
+
+        if (!isFreeDraw && room.game.currentDrawingUser !== normalizedPayload.userId) {
+            return;
+        }
+
         const points = normalizedPayload.pointsChunk || [];
         const phase = normalizedPayload.phase;
 

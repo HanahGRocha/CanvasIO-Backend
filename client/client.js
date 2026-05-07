@@ -6,6 +6,7 @@ let gameState = {
   roundNumber: 0,
   currentPrompt: null,
   currentPromptAuthor: null,
+  currentDrawingUser: null,
   sectionAssignments: {},
   mySection: null,
   roundEndsAt: null
@@ -18,7 +19,13 @@ if (Number.isNaN(lastSeenOrder)) {
 }
 const roomId = "room1";
 //const userId = "user-" + Math.floor(Math.random() * 1000);
-const userId = localStorage.getItem("userId");
+let userId = localStorage.getItem("userId");
+
+if (!userId) {
+  userId = "user-" + Math.floor(Math.random() * 100000);
+  localStorage.setItem("userId", userId);
+}
+
 const username = localStorage.getItem("username");
 let currentStrokeId = null;
 
@@ -37,6 +44,36 @@ function showPromptInput() {
 
 function hidePromptInput() {
   promptBox.style.display = "none";
+}
+
+function canDraw() {
+  if (gameState.status === "lobby") return true;
+  if (gameState.status === "drawing") {
+    return gameState.currentDrawingUser === userId;
+  }
+  return false;
+}
+
+function updateToolAccess() {
+  const enabled = canDraw();
+
+  pencilBtn.disabled = !enabled;
+  bucketBtn.disabled = !enabled;
+  eraserBtn.disabled = !enabled;
+  undoBtn.disabled = !enabled;
+  clearBtn.disabled = !enabled;
+
+  if (enabled) {
+    if (currentTool === "viewer") {
+      currentTool = "pencil";
+      setActiveButton(pencilBtn);
+    }
+  } else {
+    currentTool = "viewer";
+  }
+
+  updateCursor();
+  log(enabled ? "Drawing enabled" : "Viewing only");
 }
 
 submitPromptBtn.addEventListener("click", () => {
@@ -87,8 +124,9 @@ socket.on("state_patch", (data) => {
     gameState = {
       ...gameState,
       ...data.game,
-      mySection: data.game.sectionAssignments?.[userId] || null
+      currentDrawingUser: data.game.currentDrawingUser
     };
+    console.log("STATE PATCH DRAWER", data.game?.currentDrawingUser);
   }
 
   if (data.fullSync) {
@@ -108,9 +146,10 @@ socket.on("state_patch", (data) => {
   }
 
   localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
-  if (gameState.mySection) {
-    drawSectionOverlay();
-  }
+  //if (gameState.mySection) {
+  //  drawSectionOverlay();
+  //}
+  updateToolAccess();
 });
 
 socket.on("stroke_event", (e) => {
@@ -125,15 +164,28 @@ socket.on("stroke_event", (e) => {
 socket.on("game_started", (data) => {
   gameState.status = data.status;
   gameState.roundNumber = data.roundNumber;
+
+  gameState.currentPromptAuthor = data.currentPromptAuthor;
+  gameState.currentDrawingUser = data.currentDrawingUser;
+
+  console.log("DRAW CHECK", {
+    myUserId: userId,
+    currentDrawingUser: gameState.currentDrawingUser,
+    equal: userId === gameState.currentDrawingUser
+  });
+
   log(`Game started - Round ${data.roundNumber}`);
+  updateToolAccess();
 });
 
 socket.on("round_started", (data) => {
   gameState.status = data.status;
   gameState.roundNumber = data.roundNumber;
   gameState.currentPromptAuthor = data.currentPromptAuthor;
+  gameState.currentDrawingUser = data.currentDrawingUser
 
   log(`Round ${data.roundNumber} started`);  
+  updateToolAccess();
 });
 
 socket.on("prompt_request", (data) => {
@@ -203,7 +255,7 @@ function startRoundCountdown(roundEndsAt) {
   }, 250);
 }
 
-socket.on("sections_assigned", (data) => {
+/*socket.on("sections_assigned", (data) => {
   gameState.sectionAssignments = data.sections;
   gameState.roundNumber = data.roundNumber;
   gameState.mySection = data.sections[userId];
@@ -211,7 +263,7 @@ socket.on("sections_assigned", (data) => {
   log("Your section: " + JSON.stringify(gameState.mySection));
 
   drawSectionOverlay();
-});
+});*/
 
 socket.on("round_timer_started", (data) => {
   gameState.roundEndsAt = data.roundEndsAt;
@@ -243,6 +295,10 @@ socket.on("user_list", (users) => {
 });
 
 socket.on("canvas_resync", (data) => {
+  console.log("CANVAS RESYNC RECEIVED", data);
+  log("Canvas cleared");
+  
+  clear();
   background(255);
 
   data.strokes.forEach((event) => {
@@ -472,8 +528,9 @@ function colorToRGBA(hex) {
 
 // ===== DRAWING EVENTS =====
 function mousePressed() {
+    if (!canDraw()) return;
     if (currentTool === "bucket") {
-    if (!pointInMySection(mouseX, mouseY)) return;
+    //if (!pointInMySection(mouseX, mouseY)) return;
 
     socket.emit("bucket_fill", {
       x: mouseX,
@@ -498,10 +555,11 @@ function mousePressed() {
 }
 
 function mouseDragged() {
+  if (!canDraw()) return;
   // Check to make sure no two users draw at same time at the same spot.
-  if (!pointInMySection(mouseX, mouseY)) {
-    return;
-  }
+  //if (!pointInMySection(mouseX, mouseY)) {
+  //  return;
+  //}
 
   const pt = {
     x: mouseX,
@@ -541,6 +599,7 @@ function mouseDragged() {
 }
 
 function mouseReleased() {
+  if (!canDraw()) return;
   if (currentTool === "bucket") return;
   if (!currentStrokeId) return;
   socket.emit("stroke_event", {
@@ -632,6 +691,7 @@ function updateCursor() {
 let currentTool = "pencil";
 
 pencilBtn.addEventListener("click", () => {
+  if (!canDraw()) return;
   currentTool = "pencil";
   setActiveButton(pencilBtn);
   updateCursor();
@@ -639,6 +699,7 @@ pencilBtn.addEventListener("click", () => {
 });
 
 bucketBtn.addEventListener("click", () => {
+  if (!canDraw()) return;
   currentTool = "bucket";
   setActiveButton(bucketBtn);
   updateCursor();
@@ -646,6 +707,7 @@ bucketBtn.addEventListener("click", () => {
 });
 
 eraserBtn.addEventListener("click", () => {
+  if (!canDraw()) return;
   currentTool = "eraser";
   setActiveButton(eraserBtn);
   updateCursor();
@@ -661,6 +723,7 @@ undoBtn.addEventListener("click", () => {
 });
 
 clearBtn.addEventListener("click", () => {
+  if (!canDraw()) return;  
   log("Clearing your strokes...");
   socket.emit("clear_user_strokes");
 });

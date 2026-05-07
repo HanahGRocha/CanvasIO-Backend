@@ -14,8 +14,17 @@ function handleSubmitPrompt(io, socket) {
         const room = submitRoundPrompt(roomId, userId, promptText);
         if (!room) return;
 
-        const sections = assignSections(roomId, canvasWidth, canvasHeight);
-        if (!sections) return;
+        room.strokes = [];
+        room.currentOrder = 0;
+
+        io.to(roomId).emit("canvas_resync", {
+            roomId,
+            strokes: [],
+            currentOrder: 0
+        });
+
+        //const sections = assignSections(roomId, canvasWidth, canvasHeight);
+        //if (!sections) return;
 
         const timedRoom = beginRoundTimer(roomId, io);
         if (!timedRoom) return;
@@ -29,14 +38,16 @@ function handleSubmitPrompt(io, socket) {
         io.to(roomId).emit("game_started", {
             roomId,
             status: room.game.status,
-            roundNumber: room.game.roundNumber
+            roundNumber: room.game.roundNumber,
+            currentPromptAuthor: room.game.currentPromptAuthor,
+            currentDrawingUser: room.game.currentDrawingUser
         });
 
-        io.to(roomId).emit("sections_assigned", {
+        /*io.to(roomId).emit("sections_assigned", {
             roomId,
             sections,
             roundNumber: room.game.roundNumber
-        });
+        });*/
 
         io.to(roomId).emit("round_timer_started", {
             roomId,

@@ -113,7 +113,8 @@
 
 <!-- GLOBAL SOCKET INIT (ONLY ONCE) -->
 <script>
-  window.socket = io("https://canvasio-backend.onrender.com",{
+  window.socket = io("http://localhost:3001", {
+  //window.socket = io("https://canvasio-backend.onrender.com",{
   transports: ["websocket"]
   });
 </script>

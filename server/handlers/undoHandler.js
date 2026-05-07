@@ -8,6 +8,8 @@ function handleUndo(io, socket) {
     const room = getRoom(roomId);
     if (!room) return;
 
+    if (room.game.currentDrawingUser !== userId) return;
+
     // find last stroke index
     let indexToRemove = -1;
     let strokeIdToRemove = null;
