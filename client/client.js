@@ -20,8 +20,6 @@ const roomId = "room1";
 //const userId = "user-" + Math.floor(Math.random() * 1000);
 const userId = localStorage.getItem("userId");
 const username = localStorage.getItem("username");
-/*const userId = "dev-user-1";
-const username = "DevUser";*/
 let currentStrokeId = null;
 
 // ===== LOGGING =====
@@ -255,6 +253,12 @@ socket.on("canvas_resync", (data) => {
   localStorage.setItem("canvasio_lastSeenOrder", String(lastSeenOrder));
 });
 
+function applyCanvasCursor() {
+  const canvas = document.querySelector("canvas");
+  if (!canvas) return;
+  canvas.style.cursor = getCursor();
+}
+
 // ============= P5 SETUP ==========
 // Resize based on window size
 function setup() {
@@ -274,9 +278,11 @@ function setup() {
   background(255);
 
 // Forces correct size after render
-  setTimeout(() => {
+/*setTimeout(() => {
     resizeToContainer();
-  }, 0);
+    updateCursor();
+  }, 100);*/
+   applyCanvasCursor();
 
 }
 
@@ -291,53 +297,53 @@ function resizeToContainer() {
 
 function windowResized() {
   resizeToContainer();
+  updateCursor();
 }
 
 // ========  DRIP EFFECT TO HEADER TEXT =======
-window.onload = function() {
+function buildDripEffect() {
     const header = document.getElementById('header-text');
     const container = document.getElementById('drip-container');
-    
-    if (header && container) {
-        const text = header.innerText;
-        container.innerHTML = ''; // Clear original text
 
-        text.split('').forEach((char) => {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'letter-wrapper';
-            
-            const span = document.createElement('h1');
-            span.innerText = char === ' ' ? '\u00A0' : char;
-            wrapper.appendChild(span);
-            
-            // Add drip (skip spaces, ~70% chance)
-            if (char !== ' ' && Math.random() > 0.3) {
-                const drop = document.createElement('div');
-                drop.className = 'drop';
+    if (!header || !container) return;
 
-                // Horizontal position (avoid edges)
-                drop.style.left = `${10 + Math.random() * 80}%`;
-                
-                // Staggered timing (more frequent = paint feel)
-                drop.style.animationDelay = `${Math.random() * 4}s`;
-                
-                // Different speeds (VERY important for realism)
-                drop.style.animationDuration = `${6 + Math.random() * 3}s`;
-                
-                // Random size variation
-                const scale = 0.6 + Math.random();
-                drop.style.setProperty('--drop-scale', scale);
+    const text = header.innerText;
+    container.innerHTML = '';
 
-                // Slight width variation (thicker/thinner paint)
-                drop.style.width = `${12 + Math.random() * 10}px`;
+    text.split('').forEach((char) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'letter-wrapper';
 
-                wrapper.appendChild(drop);
-            }
+        const span = document.createElement('h1');
+        span.innerText = char === ' ' ? '\u00A0' : char;
+        wrapper.appendChild(span);
 
-            container.appendChild(wrapper);
-        });
-    }
-};
+        // add drip
+        if (char !== ' ' && Math.random() > 0.3) {
+            const drop = document.createElement('div');
+            drop.className = 'drop';
+
+            drop.style.left = `${10 + Math.random() * 80}%`;
+            drop.style.animationDelay = `${Math.random() * 4}s`;
+            drop.style.animationDuration = `${6 + Math.random() * 3}s`;
+
+            wrapper.appendChild(drop);
+        }
+
+        container.appendChild(wrapper);
+    });
+}
+window.addEventListener("load", buildDripEffect);
+let resizeTimeout;
+
+window.addEventListener("resize", () => {
+    clearTimeout(resizeTimeout);
+
+    resizeTimeout = setTimeout(() => {
+        buildDripEffect();
+    }, 150);
+});
+
 // helper to prevent users from drawing outside their section. (backend does this, extra security)
 function pointInMySection(x, y) {
   const section = gameState.mySection;
@@ -580,6 +586,14 @@ document.querySelectorAll('button').forEach(button => {
   });
 });
 
+function setActiveButton(activeBtn) {
+  document.querySelectorAll("button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  activeBtn.classList.add("active");
+}
+
 // --- TOOLBAR LOGIC ---
 const pencilBtn = document.getElementById("pencil");
 const bucketBtn = document.getElementById("bucket");
@@ -589,28 +603,60 @@ const clearBtn = document.getElementById("clearBtn");
 const colorPicker = document.querySelector(".color-picker");
 const brushSize = document.getElementById("brushSize");
 
+setActiveButton(pencilBtn);
+
+// ===== CHANGE CURSOR PER BUTTON =====
+function getCursor() {
+  switch (currentTool) {
+    case "pencil":
+      return "url('/buttonIMGs/brush.png') 0 0, auto";
+    case "bucket":
+      return "url('/buttonIMGs/paint-bucket.png') 0 0, auto";
+    case "eraser":
+      return "url('/buttonIMGs/rubber.png') 0 0, auto";
+    default:
+      return "auto";
+  }
+}
+
+function applyCanvasCursor() {
+  const canvas = document.querySelector("canvas");
+  if (canvas) canvas.style.cursor = getCursor();
+}
+
+function updateCursor() {
+  applyCanvasCursor();
+}
+
 // Track current tool
 let currentTool = "pencil";
 
 pencilBtn.addEventListener("click", () => {
   currentTool = "pencil";
+  setActiveButton(pencilBtn);
+  updateCursor();
   log("Pencil selected");
 });
 
 bucketBtn.addEventListener("click", () => {
   currentTool = "bucket";
+  setActiveButton(bucketBtn);
+  updateCursor();
   log("Bucket selected");
 });
 
 eraserBtn.addEventListener("click", () => {
   currentTool = "eraser";
+  setActiveButton(eraserBtn);
+  updateCursor();
   log("Eraser selected");
 
 });
 
 undoBtn.addEventListener("click", () => {
   log("Undo clicked");
-  socket.emit("undo_event");
+/*socket.emit("undo_event");*/
+  socket.emit("undo");
   
 });
 
