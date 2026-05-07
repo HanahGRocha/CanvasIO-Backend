@@ -345,10 +345,6 @@ socket.on("user_list", (users) => {
       li.style.fontWeight = "bold"; // highlight yourself
     }
 
-    if (user.userId === gameState.currentDrawingUser) {
-      li.textContent += " 🎨 drawing";
-      li.style.color = "#ffd700";
-    }
       userListEl.appendChild(li);
   });
   updateTurnStatus();
